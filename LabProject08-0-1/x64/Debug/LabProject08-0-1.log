@@ -1,0 +1,30 @@
+﻿  compilation object save succeeded; see C:\Users\ajm12\Direct12Partice\LabProject08-0-1\LabProject08-0-1\x64\Debug\Shaders.cso
+  stdafx.cpp
+  Camera.cpp
+  DDSTextureLoader12.cpp
+  GameFramework.cpp
+C:\Users\ajm12\Direct12Partice\LabProject08-0-1\LabProject08-0-1\GameFramework.cpp(306,24): warning C4244: '=': 'int'에서 'float'(으)로 변환하면서 데이터가 손실될 수 있습니다.
+  GUI.cpp
+  (소스 파일 '/GameFramework.cpp'을(를) 컴파일하는 중)
+  
+C:\Users\ajm12\Direct12Partice\LabProject08-0-1\LabProject08-0-1\GameFramework.cpp(307,24): warning C4244: '=': 'int'에서 'float'(으)로 변환하면서 데이터가 손실될 수 있습니다.
+  (소스 파일 '/GameFramework.cpp'을(를) 컴파일하는 중)
+  
+  LabProject08-0-1.cpp
+  Mesh.cpp
+C:\Users\ajm12\Direct12Partice\LabProject08-0-1\LabProject08-0-1\Mesh.cpp(524,28): warning C4267: '=': 'size_t'에서 'int'(으)로 변환하면서 데이터가 손실될 수 있습니다.
+  (소스 파일 '/Mesh.cpp'을(를) 컴파일하는 중)
+  
+  Object.cpp
+  Player.cpp
+  Scene.cpp
+C:\Users\ajm12\Direct12Partice\LabProject08-0-1\LabProject08-0-1\Scene.cpp(543,3): warning C4065: switch문에 'default'가 있으나 'case' 레이블이 없습니다.
+  (소스 파일 '/Scene.cpp'을(를) 컴파일하는 중)
+  
+  Shader.cpp
+  Timer.cpp
+  WICTextureLoader12.cpp
+  코드를 생성하고 있습니다...
+  LabProject08-0-1.vcxproj -> C:\Users\ajm12\Direct12Partice\LabProject08-0-1\LabProject08-0-1\x64\Debug\LabProject08-0-1.exe
+  'pwsh.exe'은(는) 내부 또는 외부 명령, 실행할 수 있는 프로그램, 또는
+  배치 파일이 아닙니다.

@@ -1,0 +1,5 @@
+*.pch filter=lfs diff=lfs merge=lfs -text
+.vs/** filter=lfs diff=lfs merge=lfs -text
+.vs/LabProject08-0-1/v17/ipch/8c9ba9794cad077f.ipch filter=lfs diff=lfs merge=lfs -text
+.vs/LabProject08-0-1/v17/ipch/c1345f761e953f82.ipch filter=lfs diff=lfs merge=lfs -text
+.vs/LabProject08-0-1/v17/ipch/c5ef068fb3db4d9.ipch filter=lfs diff=lfs merge=lfs -text
