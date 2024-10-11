@@ -487,17 +487,20 @@ CTerrainGridMesh::CTerrainGridMesh(ID3D12Device* pd3dDevice, ID3D12GraphicsComma
 	//float fx = (fWidth * 0.5f) + fxPosition, fy = (fHeight * 0.5f) + fyPosition, fz = (fDepth * 0.5f) + fzPosition;
 	const float dx = fWidth / nNumSlices * fScale;
 	const float dz = fHeight / nNumStacks * fScale;
-	const float tex = 0.5f / nNumSlices + 0.25f;	//uv의 움직임을 
-	const float tey = 0.5f / nNumStacks + 0.25f;
+	const float tex = 1.0f / nNumSlices ;	//uv의 움직임을 
+	const float tey = 1.0f / nNumStacks;
+
+	//const float tex = 1.0f / nNumSlices ;	//uv의 움직임을 
+	//const float tey = 1.0f / nNumStacks ;
 
 	for (int j = 0; j <= nNumStacks; j++)
 	{
-		XMFLOAT3 stackStartPoint = XMFLOAT3(-0.5f * fWidth, 0.0f, -0.5f * fHeight + dz * j);
+		XMFLOAT3 stackStartPoint = XMFLOAT3(-0.5f * fWidth * fScale, 0.0f, ( - 0.5f * fHeight*fScale) + dz * j);
 		for (int i = 0; i <= nNumSlices; i++) {
 
 			m_pxmf3Positions[i + (nNumSlices+1) * j] = Vector3::Add(stackStartPoint,XMFLOAT3(dx * i,0.0f,0.0f));
-			m_pxmf2TextureCoords0[i + (nNumSlices + 1) * j] = XMFLOAT2(tex * float(i),0.75f -tey * float(j));
-			m_pxmf2TextureCoords1[i + (nNumSlices + 1) * j] = XMFLOAT2(float(i)/(fScale* fWidth * 0.5f) , float(j) / (fScale * 0.5f));
+			m_pxmf2TextureCoords0[i + (nNumSlices + 1) * j] = XMFLOAT2(tex * float(i),tey * float(j));
+			m_pxmf2TextureCoords1[i + (nNumSlices + 1) * j] = XMFLOAT2(float(i) , nNumStacks - float(j) );
 			m_pd3dNormal[i + (nNumSlices + 1) * j] = XMFLOAT3(0.0f,1.0f,0.0f);
 		
 		}

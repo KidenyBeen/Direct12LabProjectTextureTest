@@ -14,6 +14,7 @@ struct VS_CB_CAMERA_INFO
 	XMFLOAT2							padding;
 	float	offset;
 	XMFLOAT3							m_xmf3Position;
+	XMFLOAT2							m_xmf2TerrainUVOffset;	///터레인의 uv를 움직여서 마치 지형을따라 실제로 움직이는것처럼.
 
 	
 };
@@ -28,6 +29,7 @@ protected:
 	XMFLOAT3						m_xmf3Right;
 	XMFLOAT3						m_xmf3Up;
 	XMFLOAT3						m_xmf3Look;
+	XMFLOAT2						m_xmf2TerrainUVOffset = XMFLOAT2(0.0f,0.0f);
 
 	XMFLOAT2						m_xmmf2MouseScreenPosition;
 
@@ -68,6 +70,9 @@ public:
 	void RegenerateViewMatrix();
 
 	void SetMousePosition(float X, float Y);	//추가한것
+
+	void SetTerrainUVOffset(float X, float Z);
+
 
 	void GenerateProjectionMatrix(float fNearPlaneDistance, float fFarPlaneDistance, float fAspectRatio, float fFOVAngle);
 

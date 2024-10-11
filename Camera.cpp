@@ -78,6 +78,12 @@ void CCamera::SetMousePosition(float X, float Y)
 	
 }
 
+void CCamera::SetTerrainUVOffset(float X, float Z)	//player에 입력을 같이 받을 수 있도록 조절.
+{
+	m_xmf2TerrainUVOffset.x += X;
+	m_xmf2TerrainUVOffset.y += Z;
+}
+
 void CCamera::GenerateProjectionMatrix(float fNearPlaneDistance, float fFarPlaneDistance, float fAspectRatio, float fFOVAngle)
 {
 	m_xmf4x4Projection = Matrix4x4::PerspectiveFovLH(XMConvertToRadians(fFOVAngle), fAspectRatio, fNearPlaneDistance, fFarPlaneDistance);
@@ -141,6 +147,7 @@ void CCamera::UpdateShaderVariables(ID3D12GraphicsCommandList *pd3dCommandList)	
 
 	::memcpy(&m_pcbMappedCamera->m_xmf3Position, &m_xmf3Position, sizeof(XMFLOAT3));	//memcpy가 바로바로 GPU에 연동
 	
+	::memcpy(&m_pcbMappedCamera->m_xmf2TerrainUVOffset, &m_xmf2TerrainUVOffset, sizeof(XMFLOAT2));	//memcpy가 바로바로 GPU에 연동
 
 	//std::cout << offset2 << endl;
 	D3D12_GPU_VIRTUAL_ADDRESS d3dGpuVirtualAddress = m_pd3dcbCamera->GetGPUVirtualAddress();	//실제 바인딩을 하기 위한

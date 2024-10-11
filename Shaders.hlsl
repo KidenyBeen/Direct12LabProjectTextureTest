@@ -14,6 +14,7 @@ cbuffer cbCameraInfo : register(b1)	//packoffset 개념 잘못 이해해서 넘겨지지 않�
     float2 paddinng : packoffset(c8.z);
     float  offset : packoffset(c9);
 	float3		gvCameraPosition : packoffset(c9.y);
+    float2 gvTerrainUVOffset : packoffset(c10);
 
 
 };
@@ -316,17 +317,22 @@ PS_TERRAIN_INPUT VSTerrainMain(VS_HEIGHTMAP_INPUT input)
     float offset[4] = { input.uv.x - dx, input.uv.x + dx, input.uv.y + dy, input.uv.y - dy };	//오프셋 미리 지정
 	
 	//VS설정이 잘못되어있네 ?? 뭐지??? 샘플러를 잘 못 했었다.
-    float4 a = gtxtBaseTextures.SampleLevel(gsvsWrap, input.uv, 0);
+    float4 a = gtxtBaseTextures.SampleLevel(gsvsWrap, input.uv + gvTerrainUVOffset, 0) * 2.0 - 1.0;
     float4 positionADDHeight = float4(input.position.x, a.x*100 , input.position.z, 1.0);
 	
     //float4 positionADDHeight = float4(input.position, 1.0);	//테스트용
-    
-    output.position = mul(mul(mul(positionADDHeight, gmtxGameObject), gmtxView), gmtxProjection);;
-    output.uv = input.uv;
-    output.uv1 = input.uv1;
-    output.normal = ComputNormalToHeightMap(gtxtTerrainTextures.Sample(gsvsWrap, offset[0]).x * 5,
-	gtxtTerrainTextures.Sample(gsvsWrap, offset[1]).x * 5, gtxtTerrainTextures.Sample(gsvsWrap, offset[2]).x * 5,
-	gtxtTerrainTextures.Sample(gsvsWrap, offset[3]).x * 5);
+  
+    float yoffsetWorld = -gvCameraPosition.y;
+    positionADDHeight.xyz += float4(0, yoffsetWorld, 0, 0);
+    output.position = mul(float4(positionADDHeight.xyz, 0.0f), gmtxView);
+    output.position = mul(float4(output.position.xyz, 1.0f), gmtxProjection);
+	
+    //output.position = mul(mul(positionADDHeight, gmtxView), gmtxProjection);
+    output.uv = input.uv + gvTerrainUVOffset;
+    output.uv1 = input.uv1 + gvTerrainUVOffset;
+    //output.normal = ComputNormalToHeightMap(gtxtTerrainTextures.Sample(gsvsWrap, offset[0]).x * 5,
+	//gtxtTerrainTextures.Sample(gsvsWrap, offset[1]).x * 5, gtxtTerrainTextures.Sample(gsvsWrap, offset[2]).x * 5,
+	//gtxtTerrainTextures.Sample(gsvsWrap, offset[3]).x * 5);
     output.normal = input.normal;
     return (output);
 }
@@ -339,15 +345,16 @@ float4 PSTerrainMain(PS_TERRAIN_INPUT input) : SV_TARGET
 	//float4 a = gtxtTerrainTextures.SampleLevel(gssWrap, input.uv,1) ;
     //float4 positionADDHeight = float4(input.position.x, a.r, input.position.z, 1.0); 
 	
-    float4 cBaseTexColor = gtxtBaseTextures.Sample(gssWrap, input.uv);
+    float4 cBaseTexColor = gtxtBaseTextures.Sample(gssWrap, input.uv );
 //	float fAlpha = gtxtTerrainAlphaTexture.Sample(gSamplerState, input.uv0);
 
     float4 cDetailTexColors[2];
-    cDetailTexColors[0] = gtxtDetailTextures[0].Sample(gssWrap, input.uv1 * 2.0);
-    cDetailTexColors[1] = gtxtDetailTextures[1].Sample(gssWrap, input.uv1 * 0.125);
+    cDetailTexColors[0] = gtxtDetailTextures[0].Sample(gssWrap, input.uv1 * 1.0 );
+    cDetailTexColors[1] = gtxtDetailTextures[1].Sample(gssWrap, input.uv1 );
 
     float4 cColor = cBaseTexColor * cDetailTexColors[0];
-    float fAlpha = gtxtAlphaTextures.Sample(gssWrap, input.uv).w;
+    //float4 cColor = cBaseTexColor ;
+    float fAlpha = gtxtAlphaTextures.Sample(gssWrap, input.uv ).w;
     cColor += lerp(float4(0.0,0.0,0.0,0.0), cDetailTexColors[1], 1.0 - fAlpha);
 /* 
 	cColor = lerp(cDetailTexColors[0], cDetailTexColors[2], 1.0f - fAlpha) ;

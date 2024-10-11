@@ -285,7 +285,7 @@ void CMaterial::UpdateShaderVariables(ID3D12GraphicsCommandList *pd3dCommandList
 	pd3dCommandList->SetGraphicsRoot32BitConstants(1, 4, &m_xmf4EmissiveColor, 28);
 
 	pd3dCommandList->SetGraphicsRoot32BitConstants(1, 1, &m_nType, 32);
-
+	//하나의 루트 파라미터 인덱스에는 32개의 float가 들어갈 수 있는데 딱 맞췄다.
 	if (m_pTexture) m_pTexture->UpdateShaderVariables(pd3dCommandList);
 }
 
@@ -978,7 +978,7 @@ void CUIObject::Render(ID3D12GraphicsCommandList* pd3dCommandList, CCamera* pCam
 // 
 CTerrainGridObject::CTerrainGridObject(ID3D12Device* pd3dDevice, ID3D12GraphicsCommandList* pd3dCommandList, ID3D12RootSignature* pd3dGraphicsRootSignature) : CGameObject(1)
 {
-	CTerrainGridMesh* pTerrainMesh = new CTerrainGridMesh(pd3dDevice, pd3dCommandList, 10000, 10000, 128, 128, 1.0f);
+	CTerrainGridMesh* pTerrainMesh = new CTerrainGridMesh(pd3dDevice, pd3dCommandList, 500, 500, 257, 257, 5.0f);
 	SetMesh(pTerrainMesh);
 
 	CreateShaderVariables(pd3dDevice, pd3dCommandList);

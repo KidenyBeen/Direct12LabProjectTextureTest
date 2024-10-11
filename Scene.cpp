@@ -201,7 +201,7 @@ void CScene::BuildObjects(ID3D12Device *pd3dDevice, ID3D12GraphicsCommandList *p
 	//m_pUI = new CUIObject(pd3dDevice, pd3dCommandList, m_pd3dGraphicsRootSignature);	//내가 추가한 부위
 	
 	m_pTerrain = new CTerrainGridObject(pd3dDevice, pd3dCommandList, m_pd3dGraphicsRootSignature);
-	m_pTerrain->SetPosition(XMFLOAT3(0.0f,-10.0f,0.0f));
+	m_pTerrain->SetPosition(XMFLOAT3(0.0f,0.0f,0.0f));
 	
 	m_nShaders = 1;	//
 	m_ppShaders = new CShader*[m_nShaders];
@@ -465,7 +465,7 @@ ID3D12RootSignature *CScene::CreateGraphicsRootSignature(ID3D12Device *pd3dDevic
 	pd3dSamplerDescs[2].RegisterSpace = 0;
 	pd3dSamplerDescs[2].ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
 
-
+	
 	D3D12_ROOT_SIGNATURE_FLAGS d3dRootSignatureFlags = D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT | D3D12_ROOT_SIGNATURE_FLAG_DENY_HULL_SHADER_ROOT_ACCESS | D3D12_ROOT_SIGNATURE_FLAG_DENY_DOMAIN_SHADER_ROOT_ACCESS | D3D12_ROOT_SIGNATURE_FLAG_DENY_GEOMETRY_SHADER_ROOT_ACCESS;
 	D3D12_ROOT_SIGNATURE_DESC d3dRootSignatureDesc;
 	::ZeroMemory(&d3dRootSignatureDesc, sizeof(D3D12_ROOT_SIGNATURE_DESC));
