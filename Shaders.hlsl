@@ -14,9 +14,9 @@ cbuffer cbCameraInfo : register(b1)	//packoffset 개념 잘못 이해해서 넘겨지지 않�
     float2 paddinng : packoffset(c8.z);
     float  offset : packoffset(c9);
 	float3		gvCameraPosition : packoffset(c9.y);
-    float2 gvTerrainUVOffset : packoffset(c10);
-
-
+    float gvfTime : packoffset(c10);
+    float padding2 : packoffset(c10.y);
+    float2 gvTerrainUVOffset : packoffset(c10.z);
 };
 
 cbuffer cbGameObjectInfo : register(b2)
@@ -372,4 +372,131 @@ float4 PSTerrainMain(PS_TERRAIN_INPUT input) : SV_TARGET
     //float4 color = float4(1, 1, 1, 1);
 
     return cColor;
+}
+//////////////////////////////////////////////////////////////////////////////////////////////////////////////
+///
+Texture2D gtxtBillBoardTexture : register(t30);
+float3 fire_color(float x)
+{
+    return
+        // red
+        float3(1., 0., 0.) * x
+        // yellow
+        + float3(1., 1., 0.) * clamp(x - .5, 0., 1.)
+        // white
+        + float3(1., 1., 1.) * clamp(x - .7, 0., 1.);
+}
+
+Matrix rotate(float a, float3 v)
+{
+    float c = cos(a);
+    float3 ci = (1. - c) * v;
+    float3 s = sin(a) * v;
+
+    return transpose(Matrix(
+        ci.x * v.x + c, ci.x * v.y + s.z, ci.x * v.z - s.y, 0,
+        ci.y * v.x - s.z, ci.y * v.y + c, ci.y * v.z + s.x, 0,
+        ci.z * v.x + s.y, ci.z * v.y - s.x, ci.z * v.z + c, 0,
+        0, 0, 0, 1
+	));
+}
+
+// intersect ray with sphere to find
+//  - the distance to the sphere
+//  - and the point of intersection on the sphere
+// http://viclw17.github.io/2018/07/16/raytracing-ray-sphere-intersection/
+float intersect_ray_sphere(float3 origin, float3 direction, float3 center, float radius)    //빌 보드로 연산량이 적으니 레이트레이싱 기법을 적용하여 사용하는 방식.
+{
+    float3 oc = origin - center;
+    float a = dot(direction, direction);
+    float b = 2. * dot(oc, direction);
+    float c = dot(oc, oc) - radius * radius;
+    float disc = b * b - 4. * a * c;
+    if (disc < 0.)
+    {
+        // no intersection?
+        return -1.;
+    }
+    else
+    {
+        return (-b - sqrt(disc)) / (2. * a);
+    }
+}
+
+struct VS_BILLBOARD_INPUT
+{
+    float3 position : POSITION;
+    float2 uv : TEXCOORD;
+};
+
+struct PS_BILLBOARD_INPUT
+{
+    float4 position : SV_POSITION;
+    float4 positionWorld : POSITION0;
+    float4 center : POSITION1;
+    float2 uv : TEXCOORD;
+};
+
+PS_BILLBOARD_INPUT VSBillBoardMain(VS_BILLBOARD_INPUT input)
+{
+    PS_BILLBOARD_INPUT output;
+    output.positionWorld = mul(float4(input.position, 1.0), gmtxGameObject);
+    output.center = float4(gmtxGameObject._41, gmtxGameObject._42, gmtxGameObject._43, 1.0);
+    output.position = mul(mul(mul(float4(input.position, 1.0f), gmtxGameObject), gmtxView), gmtxProjection);
+    output.uv = input.uv;
+    return output;
+}
+float4 PSBillBoardMain(PS_BILLBOARD_INPUT input) : SV_TARGET
+{
+	
+    float3 eye = gvCameraPosition;
+    //float3 dir = normalize(float3(input.texCoord.x, input.texCoord.y, 0.0) - eye);
+    float3 dir = normalize(input.positionWorld.xyz - eye);
+    //float3 sphere_pos = float3(0.0, 0.0, 20.0);
+    float3 sphere_pos = input.center.xyz;
+    float radiusScale = 7.0;
+    //float currentTime = 1.0;
+    float currentTime = gvfTime;
+        
+    float intensity = 0.;
+    
+    Matrix tex_mat = Matrix(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1);
+    Matrix wind_mat = Matrix(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1);
+    
+    for (int i = 1; i < 10; ++i) // 나누기 때문에 i = 0 제외 
+    {
+        float dist = intersect_ray_sphere(eye, dir, sphere_pos, (0.4 - float(i) / 200.0) * radiusScale);
+
+        if (dist > 0.0)
+        {
+            tex_mat = mul(tex_mat, rotate(radians(11.) * currentTime, normalize(float3(0.3, -0.7, 0.1))));
+            wind_mat = mul(wind_mat, rotate(radians(25.) * currentTime, normalize(float3(1.0, 0.0, 0.0))));
+            
+            float3 hit_pos = eye + dir * dist;
+            float3 normal = normalize(hit_pos - sphere_pos);
+            normal = mul(float4(normal, 1.), mul(wind_mat, tex_mat)).xyz;
+            
+            float2 uv = float2(1.0 / float(i) * float2(atan2(normal.x, normal.z) / radians(90.0), normal.y));
+            float alpha = gtxtBillBoardTexture.Sample(gssClamp, uv).r;
+            intensity += step(1.0 - float(i) / 6.0, alpha) * 0.6 * alpha * max(0., dot(float3(0, 0, 1.), normal) + 1.0);
+        }
+    }
+    
+    float3 glow = fire_color(2.) * max(0., 1.3 - 1.8 * length(input.uv * 2.0 - 1.0));
+    float3 color = fire_color(intensity);
+    
+
+    float4 Color = float4(.09 * glow + 0.8 * color, 1.0);
+    
+    
+
+    clip(Color.a - 0.9f);
+    
+    // 픽셀의 값이 흰색에 가까운 배경 색이면 clip
+    // 조건 연산자 사용
+    clip((Color.r + Color.g + Color.b) < 0.1 * 3.0 ? -1 : 1);
+
+    return Color;
+    //float4 color;
+    //return color;
 }

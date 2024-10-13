@@ -43,6 +43,10 @@ protected:
 	XMFLOAT3						m_xmf3AABBCenter = XMFLOAT3(0.0f, 0.0f, 0.0f);
 	XMFLOAT3						m_xmf3AABBExtents = XMFLOAT3(0.0f, 0.0f, 0.0f);
 
+	BoundingBox m_xmAABB;	//절두체 컬링을 고려해서 넣어둔거.
+	BoundingOrientedBox m_xmOrientedBox;	//OBB
+
+
 	D3D12_PRIMITIVE_TOPOLOGY		m_d3dPrimitiveTopology = D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST;
 	UINT							m_nSlot = 0;
 	UINT							m_nOffset = 0;
@@ -51,7 +55,7 @@ protected:
 	int								m_nVertices = 0;
 
 	XMFLOAT3						*m_pxmf3Positions = NULL;
-
+	
 	ID3D12Resource					*m_pd3dPositionBuffer = NULL;
 	ID3D12Resource					*m_pd3dPositionUploadBuffer = NULL;
 	D3D12_VERTEX_BUFFER_VIEW		m_d3dPositionBufferView;
@@ -69,6 +73,10 @@ public:
 
 	virtual void ReleaseUploadBuffers();
 	virtual void Render(ID3D12GraphicsCommandList *pd3dCommandList, int nSubSet);
+	virtual BoundingBox GetBoundingBox();
+	virtual BoundingOrientedBox GetBoundingOrientedBox();
+	bool m_bAABBInit = false;
+	bool m_bOBBInit = false;
 };
 
 /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////

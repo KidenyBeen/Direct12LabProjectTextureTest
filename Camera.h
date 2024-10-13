@@ -14,9 +14,9 @@ struct VS_CB_CAMERA_INFO
 	XMFLOAT2							padding;
 	float	offset;
 	XMFLOAT3							m_xmf3Position;
+	float m_ftime;
+	float padding2;
 	XMFLOAT2							m_xmf2TerrainUVOffset;	///터레인의 uv를 움직여서 마치 지형을따라 실제로 움직이는것처럼.
-
-	
 };
 
 class CPlayer;
@@ -34,6 +34,8 @@ protected:
 	XMFLOAT2						m_xmmf2MouseScreenPosition;
 
 	float offset2 = 0;
+
+	float m_fTime = 0.0f;
 
 	float           				m_fPitch;
 	float           				m_fRoll;
@@ -63,7 +65,7 @@ public:
 
 	virtual void CreateShaderVariables(ID3D12Device *pd3dDevice, ID3D12GraphicsCommandList *pd3dCommandList);
 	virtual void ReleaseShaderVariables();
-	virtual void UpdateShaderVariables(ID3D12GraphicsCommandList *pd3dCommandList);
+	virtual void UpdateShaderVariables(ID3D12GraphicsCommandList *pd3dCommandList, float fTimeElapsed);
 
 	void GenerateViewMatrix();
 	void GenerateViewMatrix(XMFLOAT3 xmf3Position, XMFLOAT3 xmf3LookAt, XMFLOAT3 xmf3Up);
@@ -71,7 +73,7 @@ public:
 
 	void SetMousePosition(float X, float Y);	//추가한것
 
-	void SetTerrainUVOffset(float X, float Z);
+	void SetTerrainUVOffset(float X, float Z);// 추가한 것
 
 
 	void GenerateProjectionMatrix(float fNearPlaneDistance, float fFarPlaneDistance, float fAspectRatio, float fFOVAngle);

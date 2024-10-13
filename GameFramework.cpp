@@ -337,7 +337,9 @@ void CGameFramework::OnProcessingKeyboardMessage(HWND hWnd, UINT nMessageID, WPA
 					m_bTempStart = !m_bTempStart;	//
 					std::cout << "눌렸어" << endl;
 					break;
-				
+				case VK_CONTROL:
+					((CAirplanePlayer*)m_pPlayer)->ShootFireBall();
+					break;
 				default:
 					break;
 			}
@@ -416,10 +418,12 @@ void CGameFramework::BuildObjects()
 
 	CAirplanePlayer *pAirplanePlayer = new CAirplanePlayer(m_pd3dDevice, m_pd3dCommandList, m_pScene->GetGraphicsRootSignature());
 	pAirplanePlayer->SetPosition(XMFLOAT3(0.0f, 10.0f, 0.0f));
+	pAirplanePlayer->SetActive(true);
 	m_pScene->m_pPlayer = m_pPlayer = pAirplanePlayer;
 	m_pCamera = m_pPlayer->GetCamera();
 
 	m_pUI = new CUIObject(m_pd3dDevice, m_pd3dCommandList, m_pScene->GetGraphicsRootSignature());	//내가 추가한 부위
+	m_pUI->SetActive(true);
 
 
 	m_pd3dCommandList->Close();
@@ -558,7 +562,7 @@ void CGameFramework::FrameAdvance()
 
 	m_pd3dCommandList->OMSetRenderTargets(1, &d3dRtvCPUDescriptorHandle, TRUE, &d3dDsvCPUDescriptorHandle);
 
-		if (m_pScene) m_pScene->Render(m_pd3dCommandList, m_bTempStart,m_pCamera);
+		if (m_pScene) m_pScene->Render(m_pd3dCommandList, m_bTempStart, m_GameTimer.GetTimeElapsed(),m_pCamera);
 	
 #ifdef _WITH_PLAYER_TOP
 		m_pd3dCommandList->ClearDepthStencilView(d3dDsvCPUDescriptorHandle, D3D12_CLEAR_FLAG_DEPTH | D3D12_CLEAR_FLAG_STENCIL, 1.0f, 0, 0, NULL);

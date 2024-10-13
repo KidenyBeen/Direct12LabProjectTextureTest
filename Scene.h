@@ -86,9 +86,10 @@ public:
 
 	bool ProcessInput(UCHAR *pKeysBuffer);
     void AnimateObjects(float fTimeElapsed);
-    void Render(ID3D12GraphicsCommandList *pd3dCommandList, bool bRenderCheck,CCamera *pCamera=NULL);
+    void Render(ID3D12GraphicsCommandList *pd3dCommandList, bool bRenderCheck,float fTimeElapsed,CCamera *pCamera=NULL);
 
 	void ReleaseUploadBuffers();
+	void CheckObjectByBulletCollisions();
 
 	CPlayer								*m_pPlayer = NULL;
 
@@ -106,6 +107,8 @@ public:
 	CUIObject							*m_pUI = NULL;	//UI 오브젝트를 갖고있다. => 이거 사용 우선은 안함. GamFramework에 있음
 
 	CTerrainGridObject				*m_pTerrain = NULL;	//지형 오브젝트
+
+	CFireBallObject* m_ptest = NULL;
 
 	LIGHT								*m_pLights = NULL;
 	int									m_nLights = 0;

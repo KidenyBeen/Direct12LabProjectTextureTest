@@ -63,6 +63,16 @@ void CMesh::Render(ID3D12GraphicsCommandList *pd3dCommandList, int nSubSet)
 	}
 }
 
+BoundingBox CMesh::GetBoundingBox()
+{
+	return m_xmAABB;
+}
+
+BoundingOrientedBox CMesh::GetBoundingOrientedBox()
+{
+	return m_xmOrientedBox;
+}
+
 /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 //
 CTexturedRectMesh::CTexturedRectMesh(ID3D12Device *pd3dDevice, ID3D12GraphicsCommandList *pd3dCommandList, float fWidth, float fHeight, float fDepth, float fxPosition, float fyPosition, float fzPosition) : CMesh(pd3dDevice, pd3dCommandList)
@@ -177,7 +187,7 @@ void CTexturedRectMesh::Render(ID3D12GraphicsCommandList *pd3dCommandList, int n
 
 	D3D12_VERTEX_BUFFER_VIEW pVertexBufferViews[2] = { m_d3dPositionBufferView, m_d3dTextureCoord0BufferView };
 	pd3dCommandList->IASetVertexBuffers(m_nSlot, 2, pVertexBufferViews);
-
+	//pd3dCommandList->IASetVertexBuffers(0, 2, pVertexBufferViews);
 	pd3dCommandList->DrawInstanced(m_nVertices, 1, m_nOffset, 0);
 }
 
@@ -305,6 +315,8 @@ void CStandardMesh::LoadMeshFromFile(ID3D12Device *pd3dDevice, ID3D12GraphicsCom
 		{
 			nReads = (UINT)::fread(&m_xmf3AABBCenter, sizeof(XMFLOAT3), 1, pInFile);
 			nReads = (UINT)::fread(&m_xmf3AABBExtents, sizeof(XMFLOAT3), 1, pInFile);
+			m_xmAABB.Center = m_xmf3AABBCenter; m_xmAABB.Extents = m_xmf3AABBExtents;
+			m_bAABBInit = true;
 		}
 		else if (!strcmp(pstrToken, "<Positions>:"))
 		{

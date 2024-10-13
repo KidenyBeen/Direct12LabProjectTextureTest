@@ -392,9 +392,12 @@ void CGameObject::SetMaterial(int nMaterial, CMaterial *pMaterial)
 
 void CGameObject::Animate(float fTimeElapsed, XMFLOAT4X4 *pxmf4x4Parent)
 {
-	
+
 	if (m_pSibling) m_pSibling->Animate(fTimeElapsed, pxmf4x4Parent);
 	if (m_pChild) m_pChild->Animate(fTimeElapsed, &m_xmf4x4World);
+	//if(!pxmf4x4Parent)UpdateBoundingBox();
+	//UpdateBoundingBox();
+
 }
 
 CGameObject *CGameObject::FindFrame(char *pstrFrameName)
@@ -470,7 +473,7 @@ void CGameObject::ReleaseUploadBuffers()
 void CGameObject::UpdateTransform(XMFLOAT4X4 *pxmf4x4Parent)
 {
 	m_xmf4x4World = (pxmf4x4Parent) ? Matrix4x4::Multiply(m_xmf4x4Transform, *pxmf4x4Parent) : m_xmf4x4Transform;
-
+	if (!pxmf4x4Parent) UpdateBoundingBox();
 	if (m_pSibling) m_pSibling->UpdateTransform(pxmf4x4Parent);
 	if (m_pChild) m_pChild->UpdateTransform(&m_xmf4x4World);
 }
@@ -515,6 +518,11 @@ XMFLOAT3 CGameObject::GetUp()
 XMFLOAT3 CGameObject::GetRight()
 {
 	return(Vector3::Normalize(XMFLOAT3(m_xmf4x4World._11, m_xmf4x4World._12, m_xmf4x4World._13)));
+}
+
+void CGameObject::MoveDirection(XMFLOAT3& vDirection, float fSpeed)	//평행이동 (오브젝트의 방향 상관없이)
+{
+	SetPosition(m_xmf4x4World._41 + vDirection.x * fSpeed, m_xmf4x4World._42 + vDirection.y * fSpeed, m_xmf4x4World._43 + vDirection.z * fSpeed);
 }
 
 void CGameObject::MoveStrafe(float fDistance)
@@ -563,6 +571,27 @@ void CGameObject::Rotate(XMFLOAT4 *pxmf4Quaternion)
 	m_xmf4x4Transform = Matrix4x4::Multiply(mtxRotate, m_xmf4x4Transform);
 
 	UpdateTransform(NULL);
+}
+
+void CGameObject::UpdateBoundingBox()
+{
+	/*if (m_pMesh)
+	{
+		if (m_pMesh->m_bOBBInit)
+		{
+			m_pMesh->GetBoundingOrientedBox().Transform(m_xmOrientedBox, XMLoadFloat4x4(&m_xmf4x4World));
+			XMStoreFloat4(&m_xmOrientedBox.Orientation, XMQuaternionNormalize(XMLoadFloat4(&m_xmOrientedBox.Orientation)));
+		}
+
+		if (m_pMesh->m_bAABBInit)
+		{
+			m_xmAABB = m_pMesh->GetBoundingBox();
+			m_xmAABB.Center = GetPosition();
+		}
+			
+	}*/
+	m_xmAABB.Extents = XMFLOAT3(2, 2, 2);
+	m_xmAABB.Center = GetPosition();
 }
 
 //#define _WITH_DEBUG_FRAME_HIERARCHY
@@ -871,13 +900,15 @@ void CSuperCobraObject::Animate(float fTimeElapsed, XMFLOAT4X4 *pxmf4x4Parent)
 		XMMATRIX xmmtxRotate = XMMatrixRotationY(XMConvertToRadians(360.0f * 4.0f) * fTimeElapsed);
 		m_pMainRotorFrame->m_xmf4x4Transform = Matrix4x4::Multiply(xmmtxRotate, m_pMainRotorFrame->m_xmf4x4Transform);
 	}
+
 	if (m_pTailRotorFrame)
 	{
 		XMMATRIX xmmtxRotate = XMMatrixRotationX(XMConvertToRadians(360.0f * 4.0f) * fTimeElapsed);
 		m_pTailRotorFrame->m_xmf4x4Transform = Matrix4x4::Multiply(xmmtxRotate, m_pTailRotorFrame->m_xmf4x4Transform);
 	}
-
-	CGameObject::Animate(fTimeElapsed, pxmf4x4Parent);
+	UpdateBoundingBox();
+	CGameObject::Animate(fTimeElapsed, pxmf4x4Parent); //동작하는건 딱히없어 왜냐면 이미 FindFrame으로 특정 자식 객체를
+	//찾아뒀으니까 그 오브젝트의 Animate를 적용하는건 상관없어. 
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -908,7 +939,7 @@ void CGunshipObject::Animate(float fTimeElapsed, XMFLOAT4X4 *pxmf4x4Parent)
 		XMMATRIX xmmtxRotate = XMMatrixRotationX(XMConvertToRadians(360.0f * 4.0f) * fTimeElapsed);
 		m_pTailRotorFrame->m_xmf4x4Transform = Matrix4x4::Multiply(xmmtxRotate, m_pTailRotorFrame->m_xmf4x4Transform);
 	}
-
+	UpdateBoundingBox();
 	CGameObject::Animate(fTimeElapsed, pxmf4x4Parent);
 }
 
@@ -1007,5 +1038,77 @@ CTerrainGridObject::CTerrainGridObject(ID3D12Device* pd3dDevice, ID3D12GraphicsC
 
 void CTerrainGridObject::Render(ID3D12GraphicsCommandList* pd3dCommandList, CCamera* pCamera)
 {
+	CGameObject::Render(pd3dCommandList, pCamera);
+}
+
+///////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+// 
+CFireBallObject::CFireBallObject(ID3D12Device* pd3dDevice, ID3D12GraphicsCommandList* pd3dCommandList, ID3D12RootSignature* pd3dGraphicsRootSignature) : CGameObject(1)
+{
+	CTexturedRectMesh* pFireBallMesh = new CTexturedRectMesh(pd3dDevice, pd3dCommandList, 10.0f, 10.0f, 0.0f, 0.0f, 0.0f, 0.0f);
+	SetMesh(pFireBallMesh);
+	m_xmBoundingSphere.Center = XMFLOAT3(0.0f,0.0f,0.0f);
+	m_xmBoundingSphere.Radius = 0.5f;
+	CreateShaderVariables(pd3dDevice, pd3dCommandList);
+
+	CTexture* pFireBallTexture = new CTexture(1, RESOURCE_TEXTURE2D, 0, 1);
+	pFireBallTexture->LoadTextureFromDDSFile(pd3dDevice, pd3dCommandList, L"Model/Textures/fireball.dds", RESOURCE_TEXTURE2D, 0);
+	
+	CFireBallShader* pFireBallShader = new CFireBallShader();
+	pFireBallShader->CreateShader(pd3dDevice, pd3dCommandList, pd3dGraphicsRootSignature);
+	pFireBallShader->CreateShaderVariables(pd3dDevice, pd3dCommandList);
+
+	CScene::CreateShaderResourceViews(pd3dDevice, pFireBallTexture, 0, 7);
+
+	CMaterial* pFireBallMatrial = new CMaterial();
+	pFireBallMatrial->SetTexture(pFireBallTexture);
+	pFireBallMatrial->SetShader(pFireBallShader);
+
+	SetMaterial(0, pFireBallMatrial);
+}
+
+
+void CFireBallObject::Animate(float fTimeElapsed, XMFLOAT4X4* pxmf4x4Parent)	//여기선 실제적인 움직임 동작 처리만 하도록.
+{
+	m_fElapsedTimeAfterFire += fTimeElapsed;
+
+	if (m_fElapsedTimeAfterFire > 3.0f)
+	{
+		std::cout << "없어졌어" << endl;
+		SetActive(false);
+		m_fElapsedTimeAfterFire = 0.0f;
+	}
+	if (m_fMovingSpeed) MoveDirection(m_xmf3MovingDirection, m_fMovingSpeed * fTimeElapsed);
+	CGameObject::Animate(fTimeElapsed, pxmf4x4Parent);
+	UpdateBoundingBox();
+}
+void CFireBallObject::UpdateBoundingBox()
+{
+	m_xmBoundingSphere.Center = GetPosition();
+	//std::cout << GetPosition().x<<"," << GetPosition().y <<"," << GetPosition().z << endl;
+}
+
+void CFireBallObject::Reset()
+{
+	m_bActive = false;
+	SetPosition(0.0f, 0.0f, 0.0f);
+}
+
+void CFireBallObject::Render(ID3D12GraphicsCommandList* pd3dCommandList, CCamera* pCamera)
+{
+	//if (!m_pCamera) m_pCamera = pCamera;
+	//Animate에서 처리할려했는데 생각해보니 빌보드는 어쩌피 카메라 방향을 항상 보도록 설계가되어있는거니까 특수한 동작이 아닌
+	//하나의 렌더과정으로 처리하도록 하고 카메라의 위치가 항상 필요하니까 Render에서 처리하는게 맞는듯 하다.
+	UpdateTransform(NULL);
+	XMFLOAT3 xmf3Up = XMFLOAT3(0.0f, 1.0f, 0.0f);
+	XMFLOAT3 xmf3CenterToCameraPosition = Vector3::Subtract(pCamera->GetPosition(), GetPosition());
+	xmf3CenterToCameraPosition = Vector3::Normalize(xmf3CenterToCameraPosition);
+	XMFLOAT3 xmf3Right = Vector3::CrossProduct(xmf3Up,xmf3CenterToCameraPosition);
+	xmf3Up = Vector3::CrossProduct(xmf3CenterToCameraPosition, xmf3Right);
+	m_xmf4x4World._11 = xmf3Right.x; 	m_xmf4x4World._12 = xmf3Right.y; 	m_xmf4x4World._13 = xmf3Right.z;
+	m_xmf4x4World._21 = xmf3Up.x; 	m_xmf4x4World._22 = xmf3Up.y; 	m_xmf4x4World._23 = xmf3Up.z;
+	m_xmf4x4World._31 = xmf3CenterToCameraPosition.x; 	m_xmf4x4World._32 = xmf3CenterToCameraPosition.y; 	m_xmf4x4World._33 = xmf3CenterToCameraPosition.z;
+	
+	//UpdateTransform(NULL);
 	CGameObject::Render(pd3dCommandList, pCamera);
 }

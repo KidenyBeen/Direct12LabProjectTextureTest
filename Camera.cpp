@@ -129,10 +129,12 @@ void CCamera::CreateShaderVariables(ID3D12Device *pd3dDevice, ID3D12GraphicsComm
 	//업로드힙은 Map을 UnMap안해줘도 무한정 바인딩이 가능한 구조이다. 
 }
 
-void CCamera::UpdateShaderVariables(ID3D12GraphicsCommandList *pd3dCommandList)	//m_pcbMappedCamera 과 m_pd3dcbCamera가
+void CCamera::UpdateShaderVariables(ID3D12GraphicsCommandList *pd3dCommandList, float fTimeElapsed)	//m_pcbMappedCamera 과 m_pd3dcbCamera가
 //연결되어있다.
 {
 	offset2 += 0.01f;
+	m_fTime += fTimeElapsed;
+	if (m_fTime > 10000) m_fTime = 0.0f;	//너무 커지는걸 방지하기 위해서
 	XMFLOAT4X4 xmf4x4View;
 	XMStoreFloat4x4(&xmf4x4View, XMMatrixTranspose(XMLoadFloat4x4(&m_xmf4x4View)));	//HLSL과 행렬이 전치관계라
 	::memcpy(&m_pcbMappedCamera->m_xmf4x4View, &xmf4x4View, sizeof(XMFLOAT4X4));	//cpu -> cpu
@@ -148,6 +150,8 @@ void CCamera::UpdateShaderVariables(ID3D12GraphicsCommandList *pd3dCommandList)	
 	::memcpy(&m_pcbMappedCamera->m_xmf3Position, &m_xmf3Position, sizeof(XMFLOAT3));	//memcpy가 바로바로 GPU에 연동
 	
 	::memcpy(&m_pcbMappedCamera->m_xmf2TerrainUVOffset, &m_xmf2TerrainUVOffset, sizeof(XMFLOAT2));	//memcpy가 바로바로 GPU에 연동
+
+	::memcpy(&m_pcbMappedCamera->m_ftime, &m_fTime, sizeof(float));
 
 	//std::cout << offset2 << endl;
 	D3D12_GPU_VIRTUAL_ADDRESS d3dGpuVirtualAddress = m_pd3dcbCamera->GetGPUVirtualAddress();	//실제 바인딩을 하기 위한

@@ -62,6 +62,9 @@ public:
 	virtual void AnimateObjects(float fTimeElapsed) { }
 	virtual void ReleaseObjects() { }
 
+	virtual CGameObject** GetCGameObject() { return  NULL; }
+	virtual int					GetObjectsnum() { return 0; }
+
 	virtual void OnProcessingKeyboardMessage(HWND hWnd, UINT nMessageID, WPARAM wParam, LPARAM lParam) {};
 };
 
@@ -115,6 +118,9 @@ public:
 	virtual void ReleaseUploadBuffers();
 
 	virtual void Render(ID3D12GraphicsCommandList *pd3dCommandList, CCamera *pCamera, int nPipelineState=0);
+
+	virtual CGameObject** GetCGameObject() { return  m_ppObjects; }
+	virtual int					GetObjectsnum() { return m_nObjects; }
 
 protected:
 	CGameObject						**m_ppObjects = 0;
@@ -173,4 +179,21 @@ public:
 	virtual void CreateShader(ID3D12Device* pd3dDevice, ID3D12GraphicsCommandList* pd3dCommandList, ID3D12RootSignature* pd3dGraphicsRootSignature);
 };
 
+///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+//
+class CFireBallShader : public CShader
+{
+public:
+	CFireBallShader() {};
+	virtual ~CFireBallShader() {};
+
+	virtual D3D12_INPUT_LAYOUT_DESC CreateInputLayout();
+	virtual D3D12_RASTERIZER_DESC CreateRasterizerState();	//예는 어떤 상황에서도 모든 오브젝트보다 위에 그려지는 결과를
+	//가져야 한다.
+
+	virtual D3D12_SHADER_BYTECODE CreateVertexShader();
+	virtual D3D12_SHADER_BYTECODE CreatePixelShader();
+
+	virtual void CreateShader(ID3D12Device* pd3dDevice, ID3D12GraphicsCommandList* pd3dCommandList, ID3D12RootSignature* pd3dGraphicsRootSignature);
+};
 

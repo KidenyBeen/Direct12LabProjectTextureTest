@@ -199,10 +199,16 @@ void CScene::BuildObjects(ID3D12Device *pd3dDevice, ID3D12GraphicsCommandList *p
 
 	m_pSkyBox = new CSkyBox(pd3dDevice, pd3dCommandList, m_pd3dGraphicsRootSignature);
 	//m_pUI = new CUIObject(pd3dDevice, pd3dCommandList, m_pd3dGraphicsRootSignature);	//내가 추가한 부위
-	
+	m_pSkyBox->SetActive(true);
+
 	m_pTerrain = new CTerrainGridObject(pd3dDevice, pd3dCommandList, m_pd3dGraphicsRootSignature);
 	m_pTerrain->SetPosition(XMFLOAT3(0.0f,0.0f,0.0f));
+	m_pTerrain->SetActive(true);
 	
+	m_ptest = new CFireBallObject(pd3dDevice, pd3dCommandList, m_pd3dGraphicsRootSignature);
+	m_ptest->SetPosition(XMFLOAT3(0.0f,0.0f,20.0f));
+	m_ptest->SetActive(true);
+
 	m_nShaders = 1;	//
 	m_ppShaders = new CShader*[m_nShaders];
 
@@ -357,7 +363,7 @@ ID3D12RootSignature *CScene::CreateGraphicsRootSignature(ID3D12Device *pd3dDevic
 	pd3dRootParameters[10].DescriptorTable.pDescriptorRanges = &(pd3dDescriptorRanges[7]);
 	pd3dRootParameters[10].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
 #else
-	D3D12_DESCRIPTOR_RANGE pd3dDescriptorRanges[4];
+	D3D12_DESCRIPTOR_RANGE pd3dDescriptorRanges[5];
 
 	pd3dDescriptorRanges[0].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
 	pd3dDescriptorRanges[0].NumDescriptors = 7;
@@ -372,7 +378,7 @@ ID3D12RootSignature *CScene::CreateGraphicsRootSignature(ID3D12Device *pd3dDevic
 	pd3dDescriptorRanges[1].OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
 
 
-	pd3dDescriptorRanges[2].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
+	pd3dDescriptorRanges[2].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;	//UI
 	pd3dDescriptorRanges[2].NumDescriptors = 1;
 	pd3dDescriptorRanges[2].BaseShaderRegister = 20; //t20: 
 	pd3dDescriptorRanges[2].RegisterSpace = 0;
@@ -384,7 +390,13 @@ ID3D12RootSignature *CScene::CreateGraphicsRootSignature(ID3D12Device *pd3dDevic
 	pd3dDescriptorRanges[3].RegisterSpace = 0;
 	pd3dDescriptorRanges[3].OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
 
-	D3D12_ROOT_PARAMETER pd3dRootParameters[7];	//실제 바인딩 시켜주는 부분.
+	pd3dDescriptorRanges[4].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
+	pd3dDescriptorRanges[4].NumDescriptors = 1;
+	pd3dDescriptorRanges[4].BaseShaderRegister = 30; //t30
+	pd3dDescriptorRanges[4].RegisterSpace = 0;
+	pd3dDescriptorRanges[4].OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
+
+	D3D12_ROOT_PARAMETER pd3dRootParameters[8];	//실제 바인딩 시켜주는 부분.
 
 	pd3dRootParameters[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
 	pd3dRootParameters[0].Descriptor.ShaderRegister = 1; //Camera
@@ -421,6 +433,11 @@ ID3D12RootSignature *CScene::CreateGraphicsRootSignature(ID3D12Device *pd3dDevic
 	pd3dRootParameters[6].DescriptorTable.NumDescriptorRanges = 1;
 	pd3dRootParameters[6].DescriptorTable.pDescriptorRanges = &(pd3dDescriptorRanges[3]);
 	pd3dRootParameters[6].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
+
+	pd3dRootParameters[7].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;	//BillBorad
+	pd3dRootParameters[7].DescriptorTable.NumDescriptorRanges = 1;
+	pd3dRootParameters[7].DescriptorTable.pDescriptorRanges = &(pd3dDescriptorRanges[4]);
+	pd3dRootParameters[7].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
 #endif
 
 	D3D12_STATIC_SAMPLER_DESC pd3dSamplerDescs[3];	//샘플러 지정.
@@ -559,22 +576,69 @@ void CScene::AnimateObjects(float fTimeElapsed)
 	//for (int i = 0; i < m_nGameObjects; i++) if (m_ppGameObjects[i]) m_ppGameObjects[i]->UpdateTransform(NULL);
 
 	for (int i = 0; i < m_nShaders; i++) if (m_ppShaders[i]) m_ppShaders[i]->AnimateObjects(fTimeElapsed);
-	
+	CheckObjectByBulletCollisions();
 	if (m_pLights)
 	{
 		m_pLights[1].m_xmf3Position = m_pPlayer->GetPosition();
 		m_pLights[1].m_xmf3Direction = m_pPlayer->GetLookVector();
 	}
 }
+void CScene::CheckObjectByBulletCollisions()
+{
+	int nObjects = 0;
+	CFireBallObject** ppFireBalls = ((CAirplanePlayer*)m_pPlayer)->m_pFireBall;
+	CGameObject** ppObjects = NULL;
+	for (int i = 0; i < m_nShaders; i++) if (m_ppShaders[i])  nObjects = (m_ppShaders[i])->GetObjectsnum();
+	for (int i = 0; i < m_nShaders; i++) if (m_ppShaders[i])  ppObjects = (m_ppShaders[i])->GetCGameObject();
+	for (int i = 0; i < nObjects; i++)
+	{
+		for (int j = 0; j < 20; j++)
+		{
+			// AABB 정보 출력
+			/*auto aabbCenter = ppObjects[i]->m_xmAABB.Center;
+			auto aabbExtents = ppObjects[i]->m_xmAABB.Extents;
 
-void CScene::Render(ID3D12GraphicsCommandList *pd3dCommandList, bool bRenderCheck,CCamera *pCamera )
+			std::cout << "AABB Center: ("
+				<< aabbCenter.x << ", "
+				<< aabbCenter.y << ", "
+				<< aabbCenter.z << "), "
+				<< "Extents: ("
+				<< aabbExtents.x << ", "
+				<< aabbExtents.y << ", "
+				<< aabbExtents.z << ")" << std::endl;
+
+			//// Bounding Sphere 정보 출력
+			auto sphereCenter = ppFireBalls[j]->m_xmBoundingSphere.Center;
+			float sphereRadius = ppFireBalls[j]->m_xmBoundingSphere.Radius;
+
+			std::cout << "Sphere Center: ("
+				<< sphereCenter.x << ", "
+				<< sphereCenter.y << ", "
+				<< sphereCenter.z << "), "
+				<< "Radius: " << sphereRadius << std::endl;*/
+
+			//if(ppObjects[i]->m_xmAABB.Intersects(ppFireBalls[j]->m_xmBoundingSphere))std::cout << "우선 " << j << endl;
+			//if (ppFireBalls[j]->m_bActive) std::cout << "우선 " <<j << endl;
+
+			if (ppFireBalls[j]->m_bActive && ppObjects[i]->m_bActive  && ppObjects[i]->m_xmAABB.Intersects(ppFireBalls[j]->m_xmBoundingSphere)) //총알 오브젝트 active 상태 이고 충돌시 true 아 총알 오브젝트는 실제로 사라지거나 그런거 x, Reset이 선언되면 충돌판정이 없어지기도 하고 모든
+			{																																//값이 모두 초기화된다.
+				ppObjects[i]->SetActive(false);
+				//ppObjects[i]->MoveForward(1.0f);
+				std::cout << "이게 왜 벌써??"<<j<<","<<i << endl;
+				ppFireBalls[j]->Reset(); //충돌한 총알은 제거한다.
+			}
+		}
+	}
+}
+
+void CScene::Render(ID3D12GraphicsCommandList *pd3dCommandList, bool bRenderCheck, float fTimeElapsed,CCamera *pCamera )
 {
 	if (m_pd3dGraphicsRootSignature) pd3dCommandList->SetGraphicsRootSignature(m_pd3dGraphicsRootSignature);	
 	//루트 시그니쳐가 존재한다면 Set 해준다.
 	pd3dCommandList->SetDescriptorHeaps(1, &m_pDescriptorHeap->m_pd3dCbvSrvDescriptorHeap);	//서술자 힙을 Set 해준다
 
 	pCamera->SetViewportsAndScissorRects(pd3dCommandList);	//시져렉트와 뷰포트는 전부 스크린관련 카메라에 들어있다.
-	pCamera->UpdateShaderVariables(pd3dCommandList);	//카메라변환 행렬과, 프로젝션행렬을 업데이트 해주는거다.
+	pCamera->UpdateShaderVariables(pd3dCommandList,fTimeElapsed);	//카메라변환 행렬과, 프로젝션행렬을 업데이트 해주는거다.
 
 	UpdateShaderVariables(pd3dCommandList);	//Scene에 light들의 상태를 업데이트 해준다. 여기 코드상에선
 
@@ -587,11 +651,12 @@ void CScene::Render(ID3D12GraphicsCommandList *pd3dCommandList, bool bRenderChec
 	//함으로.
 	//빌드오브젝트에서 확인했다싶이 이건 쉐이더를 오브젝트가 갖고있는게아닌 쉐이더가 오브젝트를 갖고있는 관계.
 	//for (int i = 0; i < m_nGameObjects; i++) if (m_ppGameObjects[i]) m_ppGameObjects[i]->Render(pd3dCommandList, pCamera);
-	
+	m_ptest->Render(pd3dCommandList, pCamera);
 	if (bRenderCheck)
 	{
 		for (int i = 0; i < m_nShaders; i++) if (m_ppShaders[i]) m_ppShaders[i]->Render(pd3dCommandList, pCamera);
 		m_pTerrain->Render(pd3dCommandList, pCamera);
+	
 	}
 	
 	//if (m_pUI) m_pUI->Render(pd3dCommandList, pCamera);

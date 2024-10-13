@@ -153,7 +153,10 @@ class CGameObject
 {
 private:
 	int								m_nReferences = 0;
-
+protected:
+	XMFLOAT3					m_xmf3MovingDirection = XMFLOAT3(0.0f, 0.0f, 0.0f);
+	float							m_fMovingRange = 0.0f;
+	float							m_fMovingSpeed = 0.0f;
 public:
 	void AddRef();
 	void Release();
@@ -173,16 +176,22 @@ public:
 
 	XMFLOAT4X4						m_xmf4x4Transform;
 	XMFLOAT4X4						m_xmf4x4World;
+	
 
 	CGameObject 					*m_pParent = NULL;
 	CGameObject 					*m_pChild = NULL;
 	CGameObject 					*m_pSibling = NULL;
 
+	BoundingBox m_xmAABB; //
+	BoundingOrientedBox m_xmOrientedBox;	//
+
+	
+	bool		m_bActive = false;	//살아있는 여부
 	void SetMesh(CMesh *pMesh);
 	void SetShader(CShader *pShader);
 	void SetShader(int nMaterial, CShader *pShader);
 	void SetMaterial(int nMaterial, CMaterial *pMaterial);
-
+	void SetActive(bool bactive) { m_bActive = bactive; }
 	void SetChild(CGameObject *pChild);
 
 	virtual void BuildMaterials(ID3D12Device *pd3dDevice, ID3D12GraphicsCommandList *pd3dCommandList) { }
@@ -209,15 +218,21 @@ public:
 
 	void SetPosition(float x, float y, float z);
 	void SetPosition(XMFLOAT3 xmf3Position);
+	void SetMovingSpeed(float speed) { m_fMovingSpeed = speed; }
+	void SetMovingRange(float fRange) { m_fMovingRange = fRange; }
+	void SetMovingDirection(XMFLOAT3& xmf3MovingDirection) { m_xmf3MovingDirection = Vector3::Normalize(xmf3MovingDirection); }
 	void SetScale(float x, float y, float z);
 
 	void MoveStrafe(float fDistance = 1.0f);
 	void MoveUp(float fDistance = 1.0f);
 	void MoveForward(float fDistance = 1.0f);
+	void MoveDirection(XMFLOAT3& vDirection, float fSpeed);
 
 	void Rotate(float fPitch = 10.0f, float fYaw = 10.0f, float fRoll = 10.0f);
 	void Rotate(XMFLOAT3 *pxmf3Axis, float fAngle);
 	void Rotate(XMFLOAT4 *pxmf4Quaternion);
+
+	virtual void UpdateBoundingBox();
 
 	CGameObject *GetParent() { return(m_pParent); }
 	void UpdateTransform(XMFLOAT4X4 *pxmf4x4Parent=NULL);
@@ -313,4 +328,24 @@ public:
 	virtual ~CTerrainGridObject() {};
 
 	virtual void Render(ID3D12GraphicsCommandList* pd3dCommandList, CCamera* pCamera = NULL);
+};
+
+//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+//
+class CFireBallObject : public CGameObject
+{
+protected:
+	//CCamera* m_pCamera = NULL;
+	float m_fElapsedTimeAfterFire = 0.0f;
+public :
+	BoundingSphere m_xmBoundingSphere;
+	CFireBallObject(ID3D12Device* pd3dDevice, ID3D12GraphicsCommandList* pd3dCommandList, ID3D12RootSignature* pd3dGraphicsRootSignature);
+	virtual ~CFireBallObject() {};
+
+	virtual void Animate(float fTimeElapsed, XMFLOAT4X4* pxmf4x4Parent = NULL);
+	void UpdateBoundingBox();
+	void Reset();
+
+	virtual void Render(ID3D12GraphicsCommandList* pd3dCommandList, CCamera* pCamera = NULL);
+
 };

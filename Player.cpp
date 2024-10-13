@@ -251,9 +251,19 @@ CAirplanePlayer::CAirplanePlayer(ID3D12Device *pd3dDevice, ID3D12GraphicsCommand
 	m_pShader = new CPlayerShader();
 	m_pShader->CreateShader(pd3dDevice, pd3dCommandList, pd3dGraphicsRootSignature);
 //	m_pShader->CreateCbvSrvDescriptorHeaps(pd3dDevice, 0, 1); //Mi24(1)
-
+	
 	CGameObject *pGameObject = CGameObject::LoadGeometryFromFile(pd3dDevice, pd3dCommandList, pd3dGraphicsRootSignature, "Model/Mi24.bin", m_pShader);
 	SetChild(pGameObject);
+	
+
+	//CFireBallObject* ptempCFireBallObject = new CFireBallObject(pd3dDevice, pd3dCommandList, pd3dGraphicsRootSignature);
+	
+	for (int i = 0; i < 20; i++)
+	{
+		m_pFireBall[i] = new CFireBallObject(pd3dDevice, pd3dCommandList, pd3dGraphicsRootSignature);
+		m_pFireBall[i]->SetMovingSpeed(60.0f);		//아 이거 움직이는 속도
+		m_pFireBall[i]->SetActive(false);
+	}
 
 	PrepareAnimate();
 
@@ -269,7 +279,34 @@ void CAirplanePlayer::PrepareAnimate()
 	m_pMainRotorFrame = FindFrame("Top_Rotor");
 	m_pTailRotorFrame = FindFrame("Tail_Rotor");
 }
+void CAirplanePlayer::ShootFireBall()
+{
+	std::cout << "발사 버튼은 눌렸어" << endl;
+	CFireBallObject* pFireBallObject = NULL;
+	for (int i = 0; i < 20; i++)
+	{
+		if (!m_pFireBall[i]->m_bActive)
+		{
+			pFireBallObject = m_pFireBall[i];
+			break;
+		}
+	}
 
+	if (pFireBallObject)
+	{
+		XMFLOAT3 xmf3Position = GetPosition();
+		XMFLOAT3 xmf3Direction = GetLook();
+		XMFLOAT3 xmf3FirePosition = Vector3::Add(xmf3Position, Vector3::ScalarProduct(xmf3Direction, 6.0f, false));
+
+		pFireBallObject->m_xmf4x4World = m_xmf4x4World;
+
+		pFireBallObject->SetPosition(xmf3FirePosition);
+		pFireBallObject->SetMovingDirection(xmf3Direction);
+		pFireBallObject->SetActive(true);
+
+		
+	}
+}
 void CAirplanePlayer::Animate(float fTimeElapsed, XMFLOAT4X4 *pxmf4x4Parent)
 {
 	if (m_pMainRotorFrame)
@@ -283,12 +320,25 @@ void CAirplanePlayer::Animate(float fTimeElapsed, XMFLOAT4X4 *pxmf4x4Parent)
 		m_pTailRotorFrame->m_xmf4x4Transform = Matrix4x4::Multiply(xmmtxRotate, m_pTailRotorFrame->m_xmf4x4Transform);
 	}
 
+	for (int i = 0; i < 20; i++)
+	{
+		if (m_pFireBall[i]->m_bActive)
+		{
+			//std::cout << "이게 왜 지금 실행되는거야?" << endl;
+			m_pFireBall[i]->Animate(fTimeElapsed);
+		}
+	}
 	CPlayer::Animate(fTimeElapsed, pxmf4x4Parent);
 }
 
 void CAirplanePlayer::OnPrepareRender()
 {
 	CPlayer::OnPrepareRender();
+}
+void CAirplanePlayer::Render(ID3D12GraphicsCommandList* pd3dCommandList, CCamera* pCamera)
+{
+	CPlayer::Render(pd3dCommandList, pCamera);
+	for (int i = 0; i < 20; i++) if (m_pFireBall[i]->m_bActive) m_pFireBall[i]->Render(pd3dCommandList, pCamera);
 }
 
 CCamera *CAirplanePlayer::ChangeCamera(DWORD nNewCameraMode, float fTimeElapsed)
