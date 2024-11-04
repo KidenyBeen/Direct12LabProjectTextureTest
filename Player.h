@@ -91,7 +91,7 @@ public:
 
 	CGameObject					*m_pMainRotorFrame = NULL;
 	CGameObject					*m_pTailRotorFrame = NULL;
-
+	//int m_nFireBallNum = 40;
 	float				m_fBulletEffectiveRange = 150.0f;
 	CFireBallObject* m_pFireBall[20];
 

@@ -192,7 +192,7 @@ void CScene::BuildObjects(ID3D12Device *pd3dDevice, ID3D12GraphicsCommandList *p
 	m_pd3dGraphicsRootSignature = CreateGraphicsRootSignature(pd3dDevice);	//루트 파라미터 설정
 
 	m_pDescriptorHeap = new CDescriptorHeap();	//디스크립터 힙 생성
-	CreateCbvSrvDescriptorHeaps(pd3dDevice, 0, 17+50+1+1); //SuperCobra(17), Gunship(?), Player:Mi24(1), Skybox(1)
+	CreateCbvSrvDescriptorHeaps(pd3dDevice, 0, 17+50+1+1 + 50); //SuperCobra(17), Gunship(?), Player:Mi24(1), Skybox(1)
 
 	BuildDefaultLightsAndMaterials();	// 빛 생성.
 
@@ -396,7 +396,7 @@ ID3D12RootSignature *CScene::CreateGraphicsRootSignature(ID3D12Device *pd3dDevic
 	pd3dDescriptorRanges[4].RegisterSpace = 0;
 	pd3dDescriptorRanges[4].OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
 
-	D3D12_ROOT_PARAMETER pd3dRootParameters[8];	//실제 바인딩 시켜주는 부분.
+	D3D12_ROOT_PARAMETER pd3dRootParameters[9];	//실제 바인딩 시켜주는 부분.
 
 	pd3dRootParameters[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
 	pd3dRootParameters[0].Descriptor.ShaderRegister = 1; //Camera
@@ -438,6 +438,12 @@ ID3D12RootSignature *CScene::CreateGraphicsRootSignature(ID3D12Device *pd3dDevic
 	pd3dRootParameters[7].DescriptorTable.NumDescriptorRanges = 1;
 	pd3dRootParameters[7].DescriptorTable.pDescriptorRanges = &(pd3dDescriptorRanges[4]);
 	pd3dRootParameters[7].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+
+	pd3dRootParameters[8].ParameterType = D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS;
+	pd3dRootParameters[8].Constants.Num32BitValues = 7;
+	pd3dRootParameters[8].Constants.ShaderRegister = 3; //UIInfo
+	pd3dRootParameters[8].Constants.RegisterSpace = 0;
+	pd3dRootParameters[8].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
 #endif
 
 	D3D12_STATIC_SAMPLER_DESC pd3dSamplerDescs[3];	//샘플러 지정.

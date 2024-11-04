@@ -55,7 +55,7 @@ private:
 	D3D12_GPU_DESCRIPTOR_HANDLE*	m_pd3dSrvGpuDescriptorHandles = NULL;
 
 	int								m_nSamplers = 0;
-	D3D12_GPU_DESCRIPTOR_HANDLE*	m_pd3dSamplerGpuDescriptorHandles = NULL;	//쓸수수도있지만 어쩌 스태틱 샘플러쓴다
+	D3D12_GPU_DESCRIPTOR_HANDLE*	m_pd3dSamplerGpuDescriptorHandles = NULL;	//쓸수도있지만 어쩌피 스태틱 샘플러쓴다
 	//실제로 할당할때 그냥 갯수를 0개로 진행 한다.
 
 public:
@@ -71,7 +71,8 @@ public:
 	void LoadTextureFromDDSFile(ID3D12Device* pd3dDevice, ID3D12GraphicsCommandList* pd3dCommandList, wchar_t* pszFileName, UINT nResourceType, UINT nIndex);
 	void LoadBuffer(ID3D12Device* pd3dDevice, ID3D12GraphicsCommandList* pd3dCommandList, void* pData, UINT nElements, UINT nStride, DXGI_FORMAT ndxgiFormat, UINT nIndex);
 	ID3D12Resource* CreateTexture(ID3D12Device* pd3dDevice, ID3D12GraphicsCommandList* pd3dCommandList, UINT nIndex, UINT nResourceType, UINT nWidth, UINT nHeight, UINT nElements, UINT nMipLevels, DXGI_FORMAT dxgiFormat, D3D12_RESOURCE_FLAGS d3dResourceFlags, D3D12_RESOURCE_STATES d3dResourceStates, D3D12_CLEAR_VALUE* pd3dClearValue);
-
+	
+	ID3D12Resource*  CreateTexture(ID3D12Device* pd3dDevice, UINT nWidth, UINT nHeight, DXGI_FORMAT dxgiFormat, D3D12_RESOURCE_FLAGS d3dResourceFlags, D3D12_RESOURCE_STATES d3dResourceStates, D3D12_CLEAR_VALUE* pd3dClearValue, UINT nResourceType, UINT nIndex);
 	int LoadTextureFromFile(ID3D12Device* pd3dDevice, ID3D12GraphicsCommandList* pd3dCommandList, CGameObject* pParent, FILE* pInFile, CShader* pShader, UINT nIndex);
 
 	void SetRootParameterIndex(int nIndex, UINT nRootParameterIndex);
@@ -310,13 +311,60 @@ public:
 };
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 //
+
 class CUIObject : public CGameObject
 {
 public:
 	CUIObject(ID3D12Device* pd3dDevice, ID3D12GraphicsCommandList* pd3dCommandList, ID3D12RootSignature* pd3dGraphicsRootSignature);
 	virtual ~CUIObject() {};
+	void SetMesh(UINT nIndex, CMesh* pMesh);
 
+	XMFLOAT4 *m_pxmf4IndexColor = NULL;
+	
+	float* m_pfSelect = NULL;
+	float m_fScrollV = 0.0f;
+
+	int			m_nMeshes = 0;
+	CMesh** m_ppMeshes = NULL;
+
+	virtual void ReleaseUploadBuffers();
+	virtual void UpdateShaderVariable(ID3D12GraphicsCommandList* pd3dCommandList, int nTextureIndex);
+	
+	void CreateResourcesAndRtvsSrvs(ID3D12Device* pd3dDevice, ID3D12GraphicsCommandList* pd3dCommandList, UINT nRenderTargets, DXGI_FORMAT* pdxgiFormats, D3D12_CPU_DESCRIPTOR_HANDLE d3dRtvCPUDescriptorHandle);
+	void CreateReadBack(ID3D12Device* pd3dDevice);
+	void OnPrepareRenderTarget(ID3D12GraphicsCommandList* pd3dCommandList, int nRenderTargets, D3D12_CPU_DESCRIPTOR_HANDLE* pd3dRtvCPUHandles, D3D12_CPU_DESCRIPTOR_HANDLE* pd3dDsvCPUHandle);
+	
+	virtual void Animate(float fTimeElapsed, XMFLOAT4X4* pxmf4x4Parent = NULL);
 	virtual void Render(ID3D12GraphicsCommandList* pd3dCommandList, CCamera* pCamera = NULL);
+
+	void SetMousePosition(float X, float Y);
+	void SetDevice(ID3D12Device* pd3dDevice) { m_pd3dDevice = pd3dDevice; }
+	void ReadBackColorAtMousePosition(ID3D12Resource* readbackResource, UINT textureWidth, UINT textureHeight);
+
+	void CopyFromTexture(ID3D12GraphicsCommandList* pd3dCommandList);
+	void CopyFromReadbackBuffer();
+
+	void OnClickHelp() { scrollOn = true; }
+	void SetScroll(float fScroll);
+		
+	void OnClickEscape( );
+
+
+	XMFLOAT2						m_xmmf2MouseScreenPosition;	//거꾸로 인덱스 컬러를 읽어오기 위해서 설계.
+	
+	ID3D12Resource* m_preadbackResource;
+	void* m_preadbackMap;	//Map된 포인터
+	uint8_t m_pickColor[4] = {};	//픽킹된 컬러값.
+
+protected:
+
+	ID3D12Fence* m_pd3dFence = NULL;
+	ID3D12Device* m_pd3dDevice = NULL;
+	CTexture* m_pTexture = NULL;		//이게 렌더타겟이랑 연결되어있는 텍스쳐 리소스야.
+	
+	D3D12_CPU_DESCRIPTOR_HANDLE* m_pd3dRtvCPUDescriptorHandles = NULL;
+
+	bool scrollOn = false;
 };
 
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////

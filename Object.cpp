@@ -87,10 +87,21 @@ void CTexture::UpdateShaderVariables(ID3D12GraphicsCommandList* pd3dCommandList)
 		if (m_pd3dSrvGpuDescriptorHandles[0].ptr) pd3dCommandList->SetGraphicsRootDescriptorTable(m_pnRootParameterIndices[0], m_pd3dSrvGpuDescriptorHandles[0]);
 	}
 }
+
+
+
+
 //위 아래 그냥 인덱스 직접 지정이냐 아니냐 차이
 void CTexture::UpdateShaderVariable(ID3D12GraphicsCommandList* pd3dCommandList, int nParameterIndex, int nTextureIndex)
 {
 	pd3dCommandList->SetGraphicsRootDescriptorTable(m_pnRootParameterIndices[nParameterIndex], m_pd3dSrvGpuDescriptorHandles[nTextureIndex]);
+
+	
+	//pd3dCommandList->SetGraphicsRoot32BitConstant(5, nTextureIndex, 0);
+	//pd3dCommandList->SetGraphicsRootDescriptorTable(m_pnRootParameterIndices[nParameterIndex], m_pd3dSrvGpuDescriptorHandles[nTextureIndex]);
+
+	//if (nTextureIndex == 1)
+	//	pd3dCommandList->SetGraphicsRootDescriptorTable(4, m_pd3dSrvGpuDescriptorHandles[3]);
 }
 
 void CTexture::ReleaseShaderVariables()
@@ -126,6 +137,13 @@ ID3D12Resource* CTexture::CreateTexture(ID3D12Device* pd3dDevice, ID3D12Graphics
 {
 	m_pnResourceTypes[nIndex] = nResourceType;
 	m_ppd3dTextures[nIndex] = ::CreateTexture2DResource(pd3dDevice, pd3dCommandList, nWidth, nHeight, nElements, nMipLevels, dxgiFormat, d3dResourceFlags, d3dResourceStates, pd3dClearValue);
+	return(m_ppd3dTextures[nIndex]);
+}
+//렌더타겟을 SRV로 연결하고 만들기 위해서 width랑 height로 직접 해상도를 지정해서 비어있는 리소스를 생성해주는 부분.
+ID3D12Resource* CTexture::CreateTexture(ID3D12Device* pd3dDevice, UINT nWidth, UINT nHeight, DXGI_FORMAT dxgiFormat, D3D12_RESOURCE_FLAGS d3dResourceFlags, D3D12_RESOURCE_STATES d3dResourceStates, D3D12_CLEAR_VALUE* pd3dClearValue, UINT nResourceType, UINT nIndex)
+{
+	m_pnResourceTypes[nIndex] = nResourceType;
+	m_ppd3dTextures[nIndex] = ::CreateTexture2DResource(pd3dDevice, nWidth, nHeight, 1, 0, dxgiFormat, d3dResourceFlags, d3dResourceStates, pd3dClearValue);
 	return(m_ppd3dTextures[nIndex]);
 }
 
@@ -847,7 +865,7 @@ CSkyBox::CSkyBox(ID3D12Device *pd3dDevice, ID3D12GraphicsCommandList *pd3dComman
 	CreateShaderVariables(pd3dDevice, pd3dCommandList);
 
 	CTexture *pSkyBoxTexture = new CTexture(1, RESOURCE_TEXTURE_CUBE, 0, 1);
-	pSkyBoxTexture->LoadTextureFromDDSFile(pd3dDevice, pd3dCommandList, L"SkyBox/SkyBox_0.dds", RESOURCE_TEXTURE_CUBE, 0);
+	pSkyBoxTexture->LoadTextureFromDDSFile(pd3dDevice, pd3dCommandList, L"SkyBox/cubemap_Albedo.dds", RESOURCE_TEXTURE_CUBE, 0);
 //	pSkyBoxTexture->LoadTextureFromDDSFile(pd3dDevice, pd3dCommandList, L"SkyBox/SkyBox_1.dds", RESOURCE_TEXTURE_CUBE, 0);
 
 	CSkyBoxShader *pSkyBoxShader = new CSkyBoxShader();
@@ -979,20 +997,44 @@ void CMi24Object::Animate(float fTimeElapsed, XMFLOAT4X4 *pxmf4x4Parent)
 // 
 CUIObject::CUIObject(ID3D12Device* pd3dDevice, ID3D12GraphicsCommandList* pd3dCommandList, ID3D12RootSignature* pd3dGraphicsRootSignature) : CGameObject(1)
 {
-	CTexturedRectMesh* pUIMesh = new CTexturedRectMesh(pd3dDevice, pd3dCommandList, 1.0f, 1.0f, 0.0f,0.0f,0.0f, 1.01f);
-	SetMesh(pUIMesh);
+	m_nMeshes = 4;
+	m_ppMeshes = new CMesh * [m_nMeshes];
+	m_pxmf4IndexColor = new XMFLOAT4[m_nMeshes];
+	m_pfSelect = new float[m_nMeshes];
+	for (int i = 0; i < m_nMeshes; i++)
+	{
+		m_ppMeshes[i] = NULL;
+		m_pfSelect[i] = 0.0f;
+	}
+	m_pxmf4IndexColor[0] = XMFLOAT4(1.0f,0.0f,0.0f,1.0f);	//색상픽킹을 위한 값 이게 2번째 RenderTarget에 그려질 것이다.
+	m_pxmf4IndexColor[1] = XMFLOAT4(0.0f, 1.0f, 0.0f, 1.0f);
+	m_pxmf4IndexColor[2] = XMFLOAT4(0.0f, 0.0f, 1.0f, 1.0f);
+	m_pxmf4IndexColor[3] = XMFLOAT4(1.0f, 0.0f, 1.0f, 1.0f);
+
+	CScreenRectMeshTextured* pUIMesh = new CScreenRectMeshTextured(pd3dDevice, pd3dCommandList, -0.5f, 1.0f, 0.3f, 0.5f);
+	SetMesh(0 , pUIMesh);
+	pUIMesh = new CScreenRectMeshTextured(pd3dDevice, pd3dCommandList, -0.5f, 1.0f, -0.3f, 0.5f);
+	SetMesh(1, pUIMesh);
+	pUIMesh = new CScreenRectMeshTextured(pd3dDevice, pd3dCommandList, -0.8f, 1.6f, 1.0f, 0.6f);
+	SetMesh(2, pUIMesh);
+
+	CScreenScrollRectMesh*  pUIScrollMesh = new CScreenScrollRectMesh(pd3dDevice, pd3dCommandList, -0.8f, 1.6f, 0.8f, 1.6f);
+	SetMesh(3, pUIScrollMesh);
+	
 
 	CreateShaderVariables(pd3dDevice, pd3dCommandList);
 
-	CTexture* pUITexture = new CTexture(1, RESOURCE_TEXTURE2D, 0, 1);
-	pUITexture->LoadTextureFromDDSFile(pd3dDevice, pd3dCommandList, L"Model/Textures/start.dds", RESOURCE_TEXTURE2D, 0);
-	//	pSkyBoxTexture->LoadTextureFromDDSFile(pd3dDevice, pd3dCommandList, L"SkyBox/SkyBox_1.dds", RESOURCE_TEXTURE_CUBE, 0);
+	CTexture* pUITexture = new CTexture(4, RESOURCE_TEXTURE2D, 0, 1);
+	pUITexture->LoadTextureFromDDSFile(pd3dDevice, pd3dCommandList, L"Model/Textures/Start2.dds", RESOURCE_TEXTURE2D, 0);
+	pUITexture->LoadTextureFromDDSFile(pd3dDevice, pd3dCommandList, L"Model/Textures/help.dds", RESOURCE_TEXTURE2D, 1);
+	pUITexture->LoadTextureFromDDSFile(pd3dDevice, pd3dCommandList, L"Model/Textures/title.dds", RESOURCE_TEXTURE2D, 2);
+	pUITexture->LoadTextureFromDDSFile(pd3dDevice, pd3dCommandList, L"Model/Textures/scrollMenu.dds", RESOURCE_TEXTURE2D, 3);
+
 
 	CUIShader* pUIShader = new CUIShader();
 	pUIShader->CreateShader(pd3dDevice, pd3dCommandList, pd3dGraphicsRootSignature);
 	pUIShader->CreateShaderVariables(pd3dDevice, pd3dCommandList);
 	
-
 	CScene::CreateShaderResourceViews(pd3dDevice, pUITexture, 0, 5);
 
 	CMaterial* pUIRectMatrial = new CMaterial();
@@ -1000,11 +1042,342 @@ CUIObject::CUIObject(ID3D12Device* pd3dDevice, ID3D12GraphicsCommandList* pd3dCo
 	pUIRectMatrial->SetShader(pUIShader);
 
 	SetMaterial(0, pUIRectMatrial);
+
+	CreateReadBack(pd3dDevice);	//텍스쳐를 읽어올 Readback힙을 만드는거.
+	
+	}
+	
+
+void CUIObject::CreateReadBack(ID3D12Device* pd3dDevice)	//텍스쳐를 읽어오기 위해서 만든것.
+{
+	UINT bufferSize = FRAME_BUFFER_WIDTH * FRAME_BUFFER_HEIGHT * sizeof(UINT32);
+	//UINT bufferSize = sizeof(UINT32);
+	D3D12_RESOURCE_DESC desc;
+	desc.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
+	desc.Alignment = 0;
+	desc.Width = bufferSize;
+	desc.Height = 1;
+	desc.DepthOrArraySize = 1;
+	desc.MipLevels = 1;
+	//desc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+	desc.Format = DXGI_FORMAT_UNKNOWN;
+	desc.SampleDesc.Count = 1;
+	desc.SampleDesc.Quality = 0;
+	desc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
+	//desc.Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN;
+	desc.Flags = D3D12_RESOURCE_FLAG_NONE;
+
+	
+	D3D12_HEAP_PROPERTIES d3dHeapProperties;
+	::ZeroMemory(&d3dHeapProperties, sizeof(D3D12_HEAP_PROPERTIES));
+	d3dHeapProperties.Type = D3D12_HEAP_TYPE_READBACK;
+	d3dHeapProperties.CPUPageProperty = D3D12_CPU_PAGE_PROPERTY_UNKNOWN;
+	d3dHeapProperties.MemoryPoolPreference = D3D12_MEMORY_POOL_UNKNOWN;
+	d3dHeapProperties.CreationNodeMask = 1;
+	d3dHeapProperties.VisibleNodeMask = 1;
+
+	//D3D12_CLEAR_VALUE d3dClearValue = { DXGI_FORMAT_R8G8B8A8_UNORM, { 1.0f, 1.0f, 1.0f, 1.0f } };
+	HRESULT hr =
+	pd3dDevice->CreateCommittedResource(&d3dHeapProperties, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_COPY_DEST, NULL, __uuidof(ID3D12Resource), (void**)&m_preadbackResource);
+	if (FAILED(hr))
+	{
+		std::cout << "실패했다는데";
+	}
+
+	//m_preadbackResource->Map(0, NULL, &m_preadbackMap);	//미리 연결해 두는 것.
+
 }
+
+void CUIObject::CreateResourcesAndRtvsSrvs(ID3D12Device* pd3dDevice, ID3D12GraphicsCommandList* pd3dCommandList, UINT nRenderTargets, DXGI_FORMAT* pdxgiFormats, D3D12_CPU_DESCRIPTOR_HANDLE d3dRtvCPUDescriptorHandle)
+{
+	m_pTexture = new CTexture(nRenderTargets, RESOURCE_TEXTURE2D, 0, 1);
+
+	D3D12_CLEAR_VALUE d3dClearValue = { DXGI_FORMAT_R8G8B8A8_UNORM, { 1.0f, 1.0f, 1.0f, 1.0f } };
+	for (UINT i = 0; i < nRenderTargets; i++)
+	{
+		d3dClearValue.Format = pdxgiFormats[i];
+		m_pTexture->CreateTexture(pd3dDevice, FRAME_BUFFER_WIDTH, FRAME_BUFFER_HEIGHT, pdxgiFormats[i], D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET, D3D12_RESOURCE_STATE_COMMON, &d3dClearValue, RESOURCE_TEXTURE2D, i);
+	}
+
+	CreateShaderVariables(pd3dDevice, pd3dCommandList);
+#ifdef _WITH_SCENE_ROOT_SIGNATURE
+	CScene::CreateShaderResourceViews(pd3dDevice, m_pTexture, 0, 6);
+#else
+	CScene::CreateShaderResourceViews(pd3dDevice, m_pTexture, 0, 0);
+#endif
+
+	D3D12_RENDER_TARGET_VIEW_DESC d3dRenderTargetViewDesc;
+	d3dRenderTargetViewDesc.ViewDimension = D3D12_RTV_DIMENSION_TEXTURE2D;
+	d3dRenderTargetViewDesc.Texture2D.MipSlice = 0;
+	d3dRenderTargetViewDesc.Texture2D.PlaneSlice = 0;
+
+	m_pd3dRtvCPUDescriptorHandles = new D3D12_CPU_DESCRIPTOR_HANDLE[nRenderTargets];
+
+	for (UINT i = 0; i < nRenderTargets; i++)
+	{
+		d3dRenderTargetViewDesc.Format = pdxgiFormats[i];
+		ID3D12Resource* pd3dTextureResource = m_pTexture->GetResource(i);
+		pd3dDevice->CreateRenderTargetView(pd3dTextureResource, &d3dRenderTargetViewDesc, d3dRtvCPUDescriptorHandle);
+		m_pd3dRtvCPUDescriptorHandles[i] = d3dRtvCPUDescriptorHandle;
+		d3dRtvCPUDescriptorHandle.ptr += ::gnRtvDescriptorIncrementSize;
+	}
+}
+
+void CUIObject::ReleaseUploadBuffers()
+{
+	for (int i = 0; i < m_nMeshes; i++)
+	{
+		if (m_ppMeshes[i]) m_ppMeshes[i]->ReleaseUploadBuffers();
+	}
+
+	CGameObject::ReleaseUploadBuffers();
+}
+
+
+void CUIObject::SetMesh(UINT nIndex, CMesh* pMesh)	//UI를 위한 메쉬 Set을 따로 만들었다.
+{
+	if (m_ppMeshes[nIndex]) m_ppMeshes[nIndex]->Release();
+	m_ppMeshes[nIndex] = pMesh;
+	if (m_ppMeshes[nIndex]) m_ppMeshes[nIndex]->AddRef();
+}
+
+void CUIObject::SetMousePosition(float X, float Y)
+{
+	m_xmmf2MouseScreenPosition.x = X;
+	m_xmmf2MouseScreenPosition.y = Y;
+}
+
+void CUIObject::Animate(float fTimeElapsed, XMFLOAT4X4* pxmf4x4Parent)
+{
+
+}
+
+void CUIObject::OnClickEscape( )
+{
+	
+	if (!m_bActive)
+	{
+		SetActive(true);
+	}
+
+	else if(m_bActive && !scrollOn)
+		::PostQuitMessage(0);
+
+	if (scrollOn)
+	{
+		scrollOn = false;
+	}
+}
+
+void CUIObject::UpdateShaderVariable(ID3D12GraphicsCommandList* pd3dCommandList, int nTextureIndex) //UI 전용 상수버퍼 Set
+{
+	pd3dCommandList->SetGraphicsRoot32BitConstants(8, 4, &m_pxmf4IndexColor[nTextureIndex], 0);
+	pd3dCommandList->SetGraphicsRoot32BitConstants(8, 1, &nTextureIndex, 4);
+	pd3dCommandList->SetGraphicsRoot32BitConstants(8, 1, &m_pfSelect[nTextureIndex], 5);
+	pd3dCommandList->SetGraphicsRoot32BitConstants(8, 1, &m_fScrollV, 6);
+
+}
+void CUIObject::OnPrepareRenderTarget(ID3D12GraphicsCommandList* pd3dCommandList, int nRenderTargets, D3D12_CPU_DESCRIPTOR_HANDLE* pd3dRtvCPUHandles, D3D12_CPU_DESCRIPTOR_HANDLE* pd3dDsvCPUHandle)
+{
+	int nResources = m_pTexture->GetTextures();
+	D3D12_CPU_DESCRIPTOR_HANDLE* pd3dAllRtvCPUHandles = new D3D12_CPU_DESCRIPTOR_HANDLE[nRenderTargets + nResources];
+
+	for (int i = 0; i < nRenderTargets; i++)
+	{
+		pd3dAllRtvCPUHandles[i] = pd3dRtvCPUHandles[i];
+		pd3dCommandList->ClearRenderTargetView(pd3dRtvCPUHandles[i], Colors::White, 0, NULL);
+	}
+
+	for (int i = 0; i < nResources; i++)
+	{
+		::SynchronizeResourceTransition(pd3dCommandList, m_pTexture->GetResource(i), D3D12_RESOURCE_STATE_COMMON, D3D12_RESOURCE_STATE_RENDER_TARGET);
+
+		D3D12_CPU_DESCRIPTOR_HANDLE d3dRtvCPUDescriptorHandle = m_pd3dRtvCPUDescriptorHandles[i];
+		pd3dCommandList->ClearRenderTargetView(d3dRtvCPUDescriptorHandle, Colors::White, 0, NULL);
+		pd3dAllRtvCPUHandles[nRenderTargets + i] = d3dRtvCPUDescriptorHandle;
+	}
+	pd3dCommandList->OMSetRenderTargets(nRenderTargets + nResources, pd3dAllRtvCPUHandles, FALSE, pd3dDsvCPUHandle);
+
+	if (pd3dAllRtvCPUHandles) delete[] pd3dAllRtvCPUHandles;
+}
+
+
 void CUIObject::Render(ID3D12GraphicsCommandList* pd3dCommandList, CCamera* pCamera)
 {
-	CGameObject::Render(pd3dCommandList, pCamera);
+	//std::cout << m_preadbackMap << endl;
+	OnPrepareRender();
+
+
+	CGameObject::UpdateShaderVariable(pd3dCommandList, &m_xmf4x4World);	//gmtxGameObject 바인딩
+
+
+	if (m_nMaterials > 0)
+	{
+		for (int i = 0; i < m_nMaterials; i++)
+		{
+			if (m_ppMaterials[i])
+			{
+				if (m_ppMaterials[i]->m_pShader) m_ppMaterials[i]->m_pShader->Render(pd3dCommandList, pCamera);//PSO 연결
+				//m_ppMaterials[i]->UpdateShaderVariables(pd3dCommandList);	//루트 파라미터에 연결하는 부분이고
+				if(!scrollOn)
+					for (int j = 0; j < m_nMeshes-1; j++)
+					{
+						UpdateShaderVariable(pd3dCommandList, j);	//UI 를 구분하기 위한 값을 전달해줄 상수버퍼를 Set해주는거야
+						if (m_ppMaterials[i]->m_pTexture) m_ppMaterials[i]->m_pTexture->UpdateShaderVariable(pd3dCommandList, 0, j);
+						if (m_ppMeshes[j]) m_ppMeshes[j]->Render(pd3dCommandList, 1);
+					}
+				else
+				{
+					UpdateShaderVariable(pd3dCommandList, 3);	//UI 를 구분하기 위한 값을 전달해줄 상수버퍼를 Set해주는거야
+					if (m_ppMaterials[i]->m_pTexture) m_ppMaterials[i]->m_pTexture->UpdateShaderVariable(pd3dCommandList, 0, 3);
+					if (m_ppMeshes[3]) m_ppMeshes[3]->Render(pd3dCommandList, 1);
+				}
+			}
+
+			//if (m_pMesh) m_pMesh->Render(pd3dCommandList, i);
+		}
+
+	/*	for (int i = 0; i < m_nMeshes; i++)
+		{
+			if (m_pTexture) m_pTexture->UpdateShaderVariable(pd3dCommandList, 0, i);
+			if (m_ppMeshes[i]) m_ppMeshes[i]->Render(pd3dCommandList,1);
+		}*/
+	}
+	if(m_xmmf2MouseScreenPosition.x >= 0.0f && m_xmmf2MouseScreenPosition.x <FRAME_BUFFER_WIDTH && m_xmmf2MouseScreenPosition.y >=0.0f && m_xmmf2MouseScreenPosition.y < FRAME_BUFFER_HEIGHT)
+		CopyFromTexture(pd3dCommandList);
+
+	
 }
+
+void CUIObject::SetScroll(float fScroll)
+{
+	if (m_pfSelect[3])
+	{
+		m_fScrollV += fScroll;
+		std::cout << m_fScrollV << endl;
+	}
+}
+void CUIObject::CopyFromTexture(ID3D12GraphicsCommandList* pd3dCommandList)	// 텍스쳐 -> READBACK으로 설계된 버퍼에 복사.
+{
+	int nResources = m_pTexture->GetTextures();
+	for (int i = 0; i < nResources; i++)
+	{
+		::SynchronizeResourceTransition(pd3dCommandList, m_pTexture->GetResource(i), D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_COMMON);
+	}
+
+	D3D12_RESOURCE_BARRIER barrier1;
+	barrier1.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
+	barrier1.Flags = D3D12_RESOURCE_BARRIER_FLAG_NONE;
+	barrier1.Transition.pResource = m_pTexture->GetResource(0); // 원본 리소스
+	barrier1.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
+	barrier1.Transition.StateBefore = D3D12_RESOURCE_STATE_COMMON; // 이전 상태
+	barrier1.Transition.StateAfter = D3D12_RESOURCE_STATE_COPY_SOURCE; // 이후 상태
+	pd3dCommandList->ResourceBarrier(1, &barrier1);
+
+
+	D3D12_BOX box;
+	box.left = static_cast<UINT>(m_xmmf2MouseScreenPosition.x);
+	box.right = box.left + 1;
+	box.top = static_cast<UINT>(m_xmmf2MouseScreenPosition.y);
+	box.bottom = box.top + 1;
+	box.front = 0;
+	box.back = 1;
+
+	D3D12_TEXTURE_COPY_LOCATION srcLocation = {};
+	srcLocation.pResource = m_pTexture->GetResource(0);
+	srcLocation.Type = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;
+	srcLocation.SubresourceIndex = 0;
+
+	D3D12_TEXTURE_COPY_LOCATION dstLocation = {};
+	dstLocation.pResource = m_preadbackResource;
+	dstLocation.Type = D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT;
+	m_pd3dDevice->GetCopyableFootprints(&srcLocation.pResource->GetDesc(), 0, 1, 0, &dstLocation.PlacedFootprint, nullptr, nullptr, nullptr);
+
+	pd3dCommandList->CopyTextureRegion(&dstLocation, 0, 0, 0, &srcLocation, &box);
+
+	//pd3dCommandList->CopyResource(m_preadbackResource, m_pTexture->GetResource(0));
+	//std::cout << "실행중이야";
+
+	barrier1.Transition.StateBefore = D3D12_RESOURCE_STATE_COPY_SOURCE; // 이전 상태
+	barrier1.Transition.StateAfter = D3D12_RESOURCE_STATE_COMMON; // 이후 상태
+
+
+	pd3dCommandList->ResourceBarrier(1, &barrier1);
+}
+
+void CUIObject::CopyFromReadbackBuffer()
+{
+	m_preadbackResource->Map(0, NULL, &m_preadbackMap);
+	::memcpy(m_pickColor, m_preadbackMap, sizeof(uint8_t) * 4);
+	//std::cout << int(m_pickColor[0]) << " " << int(m_pickColor[1]) << " "
+	//	<< int(m_pickColor[2]) << " " << int(m_pickColor[3]) << endl;
+	m_preadbackResource->Unmap(0, nullptr);
+
+	for(int i = 0; i < 4; i++)	//모두 처음 0으로 초기화
+		m_pfSelect[i] = 0.0f;
+	if (m_pickColor[0] == 255 && m_pickColor[1] == 0 && m_pickColor[2] == 0)	//Start 
+	{
+		m_pfSelect[0] = 1.0f;
+	}
+	else if (m_pickColor[0] == 0 && m_pickColor[1] == 255 && m_pickColor[2] == 0)	//help
+	{
+		m_pfSelect[1] = 1.0f;
+	}
+	//else if (m_pickColor[0] == 0 && m_pickColor[1] == 0 && m_pickColor[2] == 255) //title
+	//{
+	//	m_pfSelect[2] = 1.0f;
+	//}
+	else if (m_pickColor[0] == 255 && m_pickColor[1] == 0 && m_pickColor[2] == 255) //scroll
+	{
+		m_pfSelect[3] = 1.0f;
+	}
+
+
+}
+
+void CUIObject::ReadBackColorAtMousePosition(ID3D12Resource* readbackResource, UINT textureWidth, UINT textureHeight)
+{
+	void* pData;
+	D3D12_RANGE readRange = { 0, 0 }; // 읽기 영역 설정
+	HRESULT hr = readbackResource->Map(0, &readRange, &pData);
+
+	if (SUCCEEDED(hr))
+	{
+		// 마우스 좌표를 정수로 변환
+		int mouseX = static_cast<int>(m_xmmf2MouseScreenPosition.x);
+		int mouseY = static_cast<int>(m_xmmf2MouseScreenPosition.y);
+		//std::cout << "마우스 위치" << mouseX << " , " << mouseY << endl;
+		// 유효한 범위 내의 좌표인지 확인
+		if (mouseX >= 0 && mouseX < textureWidth && mouseY >= 0 && mouseY < textureHeight)
+		{
+			// 1D 인덱스 계산
+			UINT index = (mouseY * textureWidth + mouseX) * sizeof(UINT32); // RGBA 포맷
+
+			// 픽셀 데이터 읽기
+			//unsigned char* pixelData = static_cast<unsigned char*>(pData) + index;
+			unsigned char pixelData[4]; // RGBA 채널 저장용 배열
+			::memcpy(pixelData, static_cast<unsigned char*>(pData) + index, 4);
+			unsigned char r = pixelData[0];
+			unsigned char g = pixelData[1];
+			unsigned char b = pixelData[2];
+			unsigned char a = pixelData[3];
+
+			// 색상 값 처리
+			std::cout << "마우스 위치의 색상 값: R=" << int(r) << ", G=" << int(g)
+				<< ", B=" << int(b) << ", A=" << int(a) << std::endl;
+		}
+		else
+		{
+			std::cout << "마우스 위치가 텍스처 범위를 벗어났습니다." << std::endl;
+		}
+
+		// 맵 해제
+		readbackResource->Unmap(0, nullptr);
+	}
+}
+
+
+
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // 
 CTerrainGridObject::CTerrainGridObject(ID3D12Device* pd3dDevice, ID3D12GraphicsCommandList* pd3dCommandList, ID3D12RootSignature* pd3dGraphicsRootSignature) : CGameObject(1)
@@ -1034,6 +1407,9 @@ CTerrainGridObject::CTerrainGridObject(ID3D12Device* pd3dDevice, ID3D12GraphicsC
 	pTerrainGridMaterial->SetShader(pTerrainShader);
 
 	SetMaterial(0, pTerrainGridMaterial);
+
+
+
 }
 
 void CTerrainGridObject::Render(ID3D12GraphicsCommandList* pd3dCommandList, CCamera* pCamera)

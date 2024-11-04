@@ -45,9 +45,10 @@ public:
 	D3D12_SHADER_BYTECODE ReadCompiledShaderFromFile(WCHAR *pszFileName, ID3DBlob **ppd3dShaderBlob=NULL);
 
 	virtual void CreateShader(ID3D12Device *pd3dDevice, ID3D12GraphicsCommandList *pd3dCommandList, ID3D12RootSignature *pd3dGraphicsRootSignature);
+	virtual void CreateShader(ID3D12Device* pd3dDevice, ID3D12GraphicsCommandList* pd3dCommandList, ID3D12RootSignature* pd3dGraphicsRootSignature, UINT nRenderTargets, DXGI_FORMAT* pdxgiFormats);
 	//CreateShader가 PSO 설정하는거다.
 
-	virtual void CreateShaderVariables(ID3D12Device *pd3dDevice, ID3D12GraphicsCommandList *pd3dCommandList) { }
+	virtual void CreateShaderVariables(ID3D12Device* pd3dDevice, ID3D12GraphicsCommandList* pd3dCommandList) { }
 	virtual void UpdateShaderVariables(ID3D12GraphicsCommandList *pd3dCommandList) { }
 	virtual void ReleaseShaderVariables() { }
 
@@ -160,6 +161,32 @@ public:
 
 	virtual void CreateShader(ID3D12Device* pd3dDevice, ID3D12GraphicsCommandList* pd3dCommandList, ID3D12RootSignature* pd3dGraphicsRootSignature);
 };
+
+///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+//
+//class CUIObjectsShader : public CShader	
+//{
+//public:
+//	CUIObjectsShader();
+//	virtual ~CUIObjectsShader() {};
+//
+//	//virtual void OnProcessingKeyboardMessage(HWND hWnd, UINT nMessageID, WPARAM wParam, LPARAM lParam);
+//
+//	virtual void BuildObjects(ID3D12Device* pd3dDevice, ID3D12GraphicsCommandList* pd3dCommandList, ID3D12RootSignature* pd3dGraphicsRootSignature, void* pContext = NULL);
+//	virtual void AnimateObjects(float fTimeElapsed);
+//	virtual void ReleaseObjects();
+//
+//	virtual void ReleaseUploadBuffers();
+//
+//	virtual void Render(ID3D12GraphicsCommandList* pd3dCommandList, CCamera* pCamera, int nPipelineState = 0);
+//
+//	CUIObject** GetCUIGameObject() { return  m_ppObjects; }
+//	virtual int					GetObjectsnum() { return m_nObjects; }
+//
+//protected:
+//	CUIObject** m_ppObjects = 0;
+//	int								m_nObjects = 0;
+//};
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 //

@@ -132,7 +132,7 @@ void CCamera::CreateShaderVariables(ID3D12Device *pd3dDevice, ID3D12GraphicsComm
 void CCamera::UpdateShaderVariables(ID3D12GraphicsCommandList *pd3dCommandList, float fTimeElapsed)	//m_pcbMappedCamera 과 m_pd3dcbCamera가
 //연결되어있다.
 {
-	offset2 += 0.01f;
+	offset2 +=  fTimeElapsed;
 	m_fTime += fTimeElapsed;
 	if (m_fTime > 10000) m_fTime = 0.0f;	//너무 커지는걸 방지하기 위해서
 	XMFLOAT4X4 xmf4x4View;

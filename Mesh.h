@@ -189,3 +189,38 @@ public:
 	virtual void ReleaseUploadBuffers();
 	virtual void Render(ID3D12GraphicsCommandList* pd3dCommandList, int nSubSet);
 };
+////////////////////////////////////////////
+class CScreenRectMeshTextured : public CMesh //UI를 위한 기본
+{
+public:
+	CScreenRectMeshTextured(ID3D12Device* pd3dDevice, ID3D12GraphicsCommandList* pd3dCommandList, float fxLeft = 0.0f, float fWidth = 2.0f, float fyTop = 0.0f, float fHeight = 2.0f);
+	virtual ~CScreenRectMeshTextured();
+
+protected:
+	XMFLOAT2* m_pxmf2TextureCoords0 = NULL;
+
+	ID3D12Resource* m_pd3dTextureCoord0Buffer = NULL;
+	ID3D12Resource* m_pd3dTextureCoord0UploadBuffer = NULL;
+	D3D12_VERTEX_BUFFER_VIEW		m_d3dTextureCoord0BufferView;
+public:
+	virtual void ReleaseUploadBuffers();
+	virtual void Render(ID3D12GraphicsCommandList* pd3dCommandList, int nSubSet);
+};
+
+////////////////////////////////////////////
+class CScreenScrollRectMesh : public CMesh
+{
+public:
+	CScreenScrollRectMesh(ID3D12Device* pd3dDevice, ID3D12GraphicsCommandList* pd3dCommandList, float fxLeft = 0.0f, float fWidth = 2.0f, float fyTop = 0.0f, float fHeight = 2.0f);
+	virtual ~CScreenScrollRectMesh();
+
+protected:
+	XMFLOAT2* m_pxmf2TextureCoords0 = NULL;
+
+	ID3D12Resource* m_pd3dTextureCoord0Buffer = NULL;
+	ID3D12Resource* m_pd3dTextureCoord0UploadBuffer = NULL;
+	D3D12_VERTEX_BUFFER_VIEW		m_d3dTextureCoord0BufferView;
+public:
+	virtual void ReleaseUploadBuffers();
+	virtual void Render(ID3D12GraphicsCommandList* pd3dCommandList, int nSubSet);
+};

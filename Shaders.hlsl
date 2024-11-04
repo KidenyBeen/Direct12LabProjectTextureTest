@@ -26,7 +26,13 @@ cbuffer cbGameObjectInfo : register(b2)
 	uint		gnTexturesMask : packoffset(c8);
 };
 
-
+cbuffer cbUIInfo : register(b3)
+{
+    float4 gvfIndexColor : packoffset(c0);
+    uint gnUIIndex : packoffset(c1);
+    float gfSelect : packoffset(c1.y);  //0 이면 false, 1이면 true
+    float gfScroolV : packoffset(c1.z); // 0 ~ 0.5
+};
 #include "Light.hlsl"
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -217,7 +223,7 @@ float4 PSTextured(VS_SPRITE_TEXTURED_OUTPUT input, uint nPrimitiveID : SV_Primit
 	
 }*/
 
-Texture2D gtxtUITexture : register(t20); // UI 관련 텍스쳐는 전부 여기다가 t15 ~ 
+Texture2D gtxtUITexture : register(t20); // UI 관련 텍스쳐는 전부 여기다가 t20 ~ 
 
     struct VS_UI_TEXTURE_INPUT
 {
@@ -225,16 +231,15 @@ Texture2D gtxtUITexture : register(t20); // UI 관련 텍스쳐는 전부 여기다가 t15 ~
     float2 uv : TEXCOORD;
 };
 
-struct PS_UI_TESTURE_INPUT
+struct PS_UI_TEXTURE_INPUT
 {
     float4 position : SV_POSITION;
-	
     float2 uv : TEXCOORD;
 };
 
-PS_UI_TESTURE_INPUT VSUIMain(VS_UI_TEXTURE_INPUT input)
+PS_UI_TEXTURE_INPUT VSUIMain(VS_UI_TEXTURE_INPUT input)
 {
-    PS_UI_TESTURE_INPUT output;
+    PS_UI_TEXTURE_INPUT output;
 
     //output.position = mul(mul(mul(float4(input.position, 1.0f), gmtxGameObject), gmtxView), gmtxProjection);
     //output.position = mul(float4(input.position, 1.0), gmtxProjection);
@@ -244,22 +249,42 @@ PS_UI_TESTURE_INPUT VSUIMain(VS_UI_TEXTURE_INPUT input)
     return (output);
 }
 
-
-float4 PSUIMain(PS_UI_TESTURE_INPUT input) : SV_TARGET
+struct PS_UI_RENDERTARGETES_OUTPUT
 {
+    float4 pixelColor : SV_Target0;
+    float4 indexColor : SV_Target1;
+};
+
+PS_UI_RENDERTARGETES_OUTPUT PSUIMain(PS_UI_TEXTURE_INPUT input) 
+    {
+    PS_UI_RENDERTARGETES_OUTPUT output;
     float4 color = float4(0, 0, 0, 1);
     float radius = 10;
-    float sdf = length(gvMousePosition - input.position.xy) - pow(radius, 2);
+    
+    /*float sdf = length(gvMousePosition - input.position.xy) - pow(radius, 2);
     if (sdf <= 0.0f)
         color = gtxtUITexture.Sample(gssWrap, input.uv + float2(offset, 0.0));
 	else
-        color = float4(0, 0, 0, 1);
-
+        color = float4(0, 0, 0, 1);*/
+    if (gnUIIndex == 0)
+        color = gtxtUITexture.Sample(gssWrap, input.uv + float2(offset, 0.0));
+    else if (gnUIIndex == 3)
+    {
+        color = gtxtUITexture.Sample(gssWrap, input.uv + float2(0.0,gfScroolV));
+    }
+    else
+        color = gtxtUITexture.Sample(gssWrap, input.uv);
 //    if (gvMousePosition.x < input.position.x)
   //      color = gtxtUITexture.Sample(gssWrap, input.uv + float2(offset,0.0));
 
     //float4 color = float4(1, 1, 1, 1);
-    return color;
+    
+    if (gfSelect == 1)
+        color = color * 0.2;
+    
+    output.pixelColor = color;
+    output.indexColor = gvfIndexColor;
+    return output;
 }
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////
 ///Terrain t25 ~ 

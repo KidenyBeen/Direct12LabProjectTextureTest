@@ -194,7 +194,7 @@ void CGameFramework::CreateRtvAndDsvDescriptorHeaps()
 {
 	D3D12_DESCRIPTOR_HEAP_DESC d3dDescriptorHeapDesc;
 	::ZeroMemory(&d3dDescriptorHeapDesc, sizeof(D3D12_DESCRIPTOR_HEAP_DESC));
-	d3dDescriptorHeapDesc.NumDescriptors = m_nSwapChainBuffers;	//	RTV를 갖는 힙으로 만들꺼니가 갯수는 스왑체인 갯수만큼
+	d3dDescriptorHeapDesc.NumDescriptors = m_nSwapChainBuffers + 1;	//	RTV를 갖는 힙으로 만들꺼니가 갯수는 스왑체인 갯수만큼
 	d3dDescriptorHeapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_RTV ;	//RTV로 설정
 	d3dDescriptorHeapDesc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_NONE ;
 	d3dDescriptorHeapDesc.NodeMask = 0;
@@ -207,11 +207,18 @@ void CGameFramework::CreateRtvAndDsvDescriptorHeaps()
 
 void CGameFramework::CreateRenderTargetViews()
 {
+	D3D12_RENDER_TARGET_VIEW_DESC d3dRenderTargetViewDesc;
+	d3dRenderTargetViewDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+	d3dRenderTargetViewDesc.ViewDimension = D3D12_RTV_DIMENSION_TEXTURE2D;
+	d3dRenderTargetViewDesc.Texture2D.MipSlice = 0;
+	d3dRenderTargetViewDesc.Texture2D.PlaneSlice = 0;
+
 	D3D12_CPU_DESCRIPTOR_HANDLE d3dRtvCPUDescriptorHandle = m_pd3dRtvDescriptorHeap->GetCPUDescriptorHandleForHeapStart();
 	for (UINT i = 0; i < m_nSwapChainBuffers; i++)
 	{
 		m_pdxgiSwapChain->GetBuffer(i, __uuidof(ID3D12Resource), (void **)&m_ppd3dSwapChainBackBuffers[i]);
-		m_pd3dDevice->CreateRenderTargetView(m_ppd3dSwapChainBackBuffers[i], NULL, d3dRtvCPUDescriptorHandle);
+		m_pd3dDevice->CreateRenderTargetView(m_ppd3dSwapChainBackBuffers[i], &d3dRenderTargetViewDesc, d3dRtvCPUDescriptorHandle);
+		m_pd3dSwapChainBackBufferRTVCPUHandles[i] = d3dRtvCPUDescriptorHandle;
 		d3dRtvCPUDescriptorHandle.ptr += gnRtvDescriptorIncrementSize;
 		//m_pd3dDevice->CreateShaderResourceView(m_ppd3dSwapChainBackBuffers[i], NULL,)
 	}
@@ -244,6 +251,7 @@ void CGameFramework::CreateDepthStencilView()
 	d3dClearValue.Format = DXGI_FORMAT_D24_UNORM_S8_UINT;
 	d3dClearValue.DepthStencil.Depth = 1.0f;
 	d3dClearValue.DepthStencil.Stencil = 0;
+
 
 	m_pd3dDevice->CreateCommittedResource(&d3dHeapProperties, D3D12_HEAP_FLAG_NONE, &d3dResourceDesc, D3D12_RESOURCE_STATE_DEPTH_WRITE, &d3dClearValue, __uuidof(ID3D12Resource), (void **)&m_pd3dDepthStencilBuffer);
 
@@ -294,6 +302,15 @@ void CGameFramework::OnProcessingMouseMessage(HWND hWnd, UINT nMessageID, WPARAM
 	switch (nMessageID)
 	{
 		case WM_LBUTTONDOWN:
+			if (m_pUI->m_bActive && m_pUI->m_pfSelect[0])	//시작 버튼 누른 경우
+			{
+				m_bTempStart = true;	//
+				m_pUI->SetActive(false);
+			}
+			else if (m_pUI->m_bActive && m_pUI->m_pfSelect[1])	//Help 버튼 누른 경우
+			{
+				m_pUI->OnClickHelp();
+			}
 		case WM_RBUTTONDOWN:
 			::SetCapture(hWnd);
 			::GetCursorPos(&m_ptOldCursorPos);
@@ -306,6 +323,13 @@ void CGameFramework::OnProcessingMouseMessage(HWND hWnd, UINT nMessageID, WPARAM
 			m_fmousePositionX = xPos;
 			m_fmousePositionY = yPos;
 			break;
+		case WM_MOUSEWHEEL:
+		{
+			int zDelta = GET_WHEEL_DELTA_WPARAM(wParam); // 휠의 이동량 (120 단위로 전달됨)
+			// zDelta > 0이면 휠이 위로 스크롤, zDelta < 0이면 아래로 스크롤
+			m_pUI->SetScroll(zDelta/1200.0f);
+			break;
+		}
 		default:
 			break;
 	}
@@ -320,7 +344,9 @@ void CGameFramework::OnProcessingKeyboardMessage(HWND hWnd, UINT nMessageID, WPA
 			switch (wParam)
 			{
 				case VK_ESCAPE:
-					::PostQuitMessage(0);
+					m_pUI->OnClickEscape();
+					m_bTempStart = false;
+					//::PostQuitMessage(0);
 					break;
 				case VK_RETURN:
 					break;
@@ -334,7 +360,8 @@ void CGameFramework::OnProcessingKeyboardMessage(HWND hWnd, UINT nMessageID, WPA
 					ChangeSwapChainState();
 					break;
 				case VK_F5:
-					m_bTempStart = !m_bTempStart;	//
+					m_bTempStart = true;	//
+					m_pUI->SetActive(false);
 					std::cout << "눌렸어" << endl;
 					break;
 				case VK_CONTROL:
@@ -361,8 +388,12 @@ LRESULT CALLBACK CGameFramework::OnProcessingWindowMessage(HWND hWnd, UINT nMess
 				m_GameTimer.Start();
 			break;
 		}
+		
+
+			break;
 		case WM_SIZE:
 			break;
+		case WM_MOUSEWHEEL:
 		case WM_LBUTTONDOWN:
         case WM_RBUTTONDOWN:
         case WM_LBUTTONUP:
@@ -424,8 +455,13 @@ void CGameFramework::BuildObjects()
 
 	m_pUI = new CUIObject(m_pd3dDevice, m_pd3dCommandList, m_pScene->GetGraphicsRootSignature());	//내가 추가한 부위
 	m_pUI->SetActive(true);
-
-
+	m_pUI->SetDevice(m_pd3dDevice);
+	/// 여기 부위가 바로 색상 픽킹을 하기 위해 렌더타겟을 하나 더 만들고 있는 상태이다. SRV로 접근이 가능하도록 설계한.
+	D3D12_CPU_DESCRIPTOR_HANDLE d3dRtvCPUDescriptorHandle = m_pd3dRtvDescriptorHeap->GetCPUDescriptorHandleForHeapStart();
+	d3dRtvCPUDescriptorHandle.ptr += (::gnRtvDescriptorIncrementSize * m_nSwapChainBuffers);
+	DXGI_FORMAT pdxgidResourceFormats[1] = { DXGI_FORMAT_R8G8B8A8_UNORM };
+	m_pUI->CreateResourcesAndRtvsSrvs(m_pd3dDevice, m_pd3dCommandList, 1, pdxgidResourceFormats, d3dRtvCPUDescriptorHandle);
+	////
 	m_pd3dCommandList->Close();
 	ID3D12CommandList *ppd3dCommandLists[] = { m_pd3dCommandList };
 	m_pd3dCommandQueue->ExecuteCommandLists(1, ppd3dCommandLists);
@@ -491,6 +527,7 @@ void CGameFramework::AnimateObjects()
 {
 	float fTimeElapsed = m_GameTimer.GetTimeElapsed();
 	m_pCamera->SetMousePosition(m_fmousePositionX, m_fmousePositionY);
+	m_pUI->SetMousePosition(m_fmousePositionX, m_fmousePositionY);
 	if (m_bTempStart)
 	{
 		//m_pCamera->SetMousePosition(m_fmousePositionX, m_fmousePositionY);
@@ -570,9 +607,12 @@ void CGameFramework::FrameAdvance()
 		if(m_bTempStart)
 		if (m_pPlayer) m_pPlayer->Render(m_pd3dCommandList, m_pCamera);
 
-	if(!m_bTempStart)
+		if (!m_bTempStart)
+		{
+			m_pUI->OnPrepareRenderTarget(m_pd3dCommandList, 1, &m_pd3dSwapChainBackBufferRTVCPUHandles[m_nSwapChainBufferIndex], &d3dDsvCPUDescriptorHandle);
 			if (m_pUI) m_pUI->Render(m_pd3dCommandList, m_pCamera);
-
+		}
+	
 	d3dResourceBarrier.Transition.StateBefore = D3D12_RESOURCE_STATE_RENDER_TARGET;
 	d3dResourceBarrier.Transition.StateAfter = D3D12_RESOURCE_STATE_PRESENT;
 	d3dResourceBarrier.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
@@ -584,6 +624,8 @@ void CGameFramework::FrameAdvance()
 	m_pd3dCommandQueue->ExecuteCommandLists(1, ppd3dCommandLists);
 
 	WaitForGpuComplete();
+	if (m_fmousePositionX >= 0.0f && m_fmousePositionX < FRAME_BUFFER_WIDTH && m_fmousePositionY >= 0.0f && m_fmousePositionY < FRAME_BUFFER_HEIGHT)
+		m_pUI->CopyFromReadbackBuffer();
 
 #ifdef _WITH_PRESENT_PARAMETERS
 	DXGI_PRESENT_PARAMETERS dxgiPresentParameters;
