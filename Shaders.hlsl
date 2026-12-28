@@ -342,10 +342,10 @@ PS_TERRAIN_INPUT VSTerrainMain(VS_HEIGHTMAP_INPUT input)
     float offset[4] = { input.uv.x - dx, input.uv.x + dx, input.uv.y + dy, input.uv.y - dy };	//오프셋 미리 지정
 	
 	//VS설정이 잘못되어있네 ?? 뭐지??? 샘플러를 잘 못 했었다.
-    float4 a = gtxtBaseTextures.SampleLevel(gsvsWrap, input.uv + gvTerrainUVOffset, 0) * 2.0 - 1.0;
+    float4 a = gtxtTerrainTextures.SampleLevel(gsvsWrap, input.uv + gvTerrainUVOffset, 0) * 2.0 - 1.0;
     float4 positionADDHeight = float4(input.position.x, a.x*100 , input.position.z, 1.0);
 	
-    //float4 positionADDHeight = float4(input.position, 1.0);	//테스트용
+
   
     float yoffsetWorld = -gvCameraPosition.y;
     positionADDHeight.xyz += float4(0, yoffsetWorld, 0, 0);
